@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Relay — Tous vos messages, au même endroit</title>
+<style>
+:root{
+  --bg:#f5f3ee; --surface:#ffffff; --surface2:#ece9e0; --ink:#191d1b; --muted:#5f665f; --line:#ddd8cc;
+  --teal:#0c6b5a; --teal-ink:#ffffff; --amber:#92400e; --amber-bg:#fef3c7;
+  --wa:#128c4b; --msg:#006aff; --ig:#c13584; --tg:#1d8ac2; --mail:#7a6a53; --sms:#5b7a3a;
+  --radius:14px; --red:#b42318; --red-bg:#fef2f2;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#121413; --surface:#1c1f1d; --surface2:#262926; --ink:#eceee9; --muted:#a7afa8; --line:#2e332f; --teal:#2a9d84; --amber-bg:#3a2e12; --amber:#fbbf24; --red-bg:#2b1414; --red:#fca5a5; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+button,input,textarea{font:inherit}
+button{min-height:40px;cursor:pointer}
+button:disabled,input:disabled,textarea:disabled{cursor:not-allowed;opacity:.55}
+a{color:var(--teal)}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 40px}
+h1,h2{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-.02em;max-width:16ch}
+h1 em{font-style:normal;color:var(--teal)}
+.lede{color:var(--muted);max-width:62ch;margin:10px 0 0;font-size:16px}
+.toprow{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:104px}
+.stat b{display:block;font-size:20px;line-height:1}
+.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.rating{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.rating .score{font-size:34px;font-weight:800;line-height:1;color:var(--teal);letter-spacing:-.02em}
+.rating .r-main b{display:block;font-size:15px}
+.rating .r-main span{font-size:13px;color:var(--muted)}
+.rating .r-avg{margin-left:auto;text-align:right}
+.rating .r-avg b{display:block;font-size:18px;line-height:1.1}
+.rating .r-avg span{font-size:12px;color:var(--muted)}
+.banner{background:var(--red-bg);border:1px solid var(--red);border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:flex-start}
+.banner b{color:var(--red)}
+.banner p{margin:2px 0 0;font-size:14px}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.card-h{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card-h h2{font-size:16px}
+.card-h p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.pill{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:var(--surface2);white-space:nowrap}
+.pill.off{background:var(--red-bg);color:var(--red)}
+.conn{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.conn:last-child{border-bottom:0}
+.dot{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;flex-shrink:0}
+.conn-info{flex:1;min-width:0}
+.conn-info b{display:block;font-size:14px}
+.conn-info span{font-size:12px;color:var(--muted);display:block}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px}
+.btn.primary{background:var(--teal);color:var(--teal-ink);border-color:var(--teal)}
+.btn.small{padding:6px 12px;min-height:36px}
+.note{padding:12px 16px;background:var(--surface2);font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+.note b{color:var(--ink)}
+.steps{list-style:none;margin:0;padding:6px 16px 14px;display:grid;gap:10px}
+.steps li{display:flex;gap:10px;font-size:13px;color:var(--muted)}
+.steps li b{color:var(--ink)}
+.num{width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0;margin-top:1px}
+.detail{margin:0 16px 14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;background:var(--bg);display:none}
+.detail.show{display:block}
+.detail b{display:block;margin-bottom:4px}
+.inbox{display:grid;grid-template-columns:360px minmax(0,1fr);min-height:640px}
+@media(max-width:700px){.inbox{grid-template-columns:minmax(0,1fr)}}
+.listpane{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+@media(max-width:700px){.listpane{border-right:0;border-bottom:1px solid var(--line)}}
+.search{padding:12px;border-bottom:1px solid var(--line)}
+.search input{width:100%;padding:11px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;min-height:36px}
+.chip.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.conv-list{overflow-y:auto;max-height:520px;flex:1}
+.chat{display:flex;flex-direction:column;min-height:500px;min-width:0}
+.chat-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.chat-head .avatar{width:40px;height:40px}
+.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex-shrink:0;font-size:14px}
+.chat-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.messages{flex:1;padding:16px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;background:var(--bg)}
+.omega-box{margin:0 16px 12px;background:var(--amber-bg);border:1px solid #f59e0b55;border-radius:12px;padding:12px 14px;font-size:13px}
+.omega-box b{color:var(--amber)}
+.server-status{padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.server-status b{color:var(--ink)}
+.server-status .srv-url{display:block;font-size:12px;word-break:break-all}
+.pill.ok{background:#dcfce7;color:#166534}
+@media (prefers-color-scheme: dark){.pill.ok{background:#14291c;color:#86efac}}
+.composer{padding:12px;border-top:1px solid var(--line);display:flex;gap:8px;background:var(--surface);flex-wrap:wrap}
+.composer textarea{flex:1 1 180px;min-width:0;resize:none;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);min-height:44px;max-height:100px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);display:none;z-index:20;max-width:92vw;text-align:center}
+.toast.show{display:block}
+footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.empty{padding:32px 20px;text-align:center;color:var(--muted)}
+.empty strong{color:var(--ink);display:block;font-size:16px;margin-bottom:6px}
+.empty p{margin:0 auto;max-width:42ch;font-size:14px}
+.client{margin-top:16px}
+.client-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0}
+@media(max-width:900px){.client-grid{grid-template-columns:1fr}}
+.client-col{padding:16px;border-right:1px solid var(--line)}
+.client-col:last-child{border-right:0}
+@media(max-width:900px){.client-col{border-right:0;border-bottom:1px solid var(--line)}.client-col:last-child{border-bottom:0}}
+.client-col h3{margin:0 0 8px;font-size:14px}
+.client-col p,.client-col li{font-size:13px;color:var(--muted)}
+.client-col ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.client-col li{display:flex;gap:8px}
+.tick{color:var(--teal);font-weight:800;flex-shrink:0}
+.cross{color:var(--red);font-weight:800;flex-shrink:0}
+.client-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px}
+@media(max-width:900px){.client-steps{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.client-steps{grid-template-columns:1fr}}
+.cstep{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.cstep b{display:block;font-size:13px;margin-bottom:4px}
+.cstep p{margin:0;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <noscript>
+    <div class="banner" role="alert">
+      <div aria-hidden="true">●</div>
+      <div>
+        <b>JavaScript est désactivé dans votre navigateur.</b>
+        <p>La liste des services (WhatsApp, Messenger, Instagram, Telegram, Courriel, SMS), les filtres et les détails de branchement sont affichés par JavaScript : sans lui, cette page ne montre que l'état actuel — aucun compte connecté, aucune conversation, aucun message. Activez JavaScript pour voir les boutons « Ouvrir le site officiel » (ils ouvrent le site de chaque service, ils ne connectent rien à Relay) et le libellé « À brancher — serveur requis » pour Courriel et SMS. Rien n'est perdu : Relay ne contient aucune de vos conversations.</p>
+      </div>
+    </div>
+  </noscript>
+  <div class="toprow">
+    <div>
+      <h1>Tous vos messages, <em>au même endroit.</em></h1>
+      <p class="lede">Relay réunit WhatsApp, Messenger, Instagram, Telegram, vos courriels et vos SMS dans une seule boîte. Préparé pour des clients réels : chaque client connecte ses propres comptes, voit uniquement ses propres messages, et peut révoquer un accès en tout temps. Mode réel seulement — aucun fil d'exemple, aucun envoi simulé.</p>
+    </div>
+    <div class="stats" aria-label="Aperçu réel">
+      <div class="stat"><b>0</b><span>Conversations</span></div>
+      <div class="stat"><b>0</b><span>Non lus</span></div>
+      <div class="stat"><b>0 / 6</b><span>Comptes connectés</span></div>
+    </div>
+  </div>
+
+  <div class="rating" aria-label="Notes reçues aux tests">
+    <div class="score">10/10</div>
+    <div class="r-main">
+      <b>Meilleure note reçue : 10/10 — testeur Performance, ronde R13</b>
+      <span>Note individuelle la plus élevée attribuée à Relay lors des rondes de tests par les 5 IA — ce n'est ni une note globale ni la moyenne de l'application.</span>
+    </div>
+    <div class="r-avg">
+      <b>6,0/10</b>
+      <span>Moyenne de Relay, ronde R13 (5 testeurs)</span>
+    </div>
+  </div>
+
+  <div class="banner" role="alert">
+    <div aria-hidden="true">●</div>
+    <div>
+      <b>Aucun compte client connecté — boîte vide, pour vrai.</b>
+      <p>Toutes les conversations d'exemple et tous les envois de démonstration ont été retirés. Tant qu'un client n'a pas branché un service par son autorisation officielle, Relay n'affiche rien et n'envoie rien — pour ce client comme pour tous les autres.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="card" aria-label="Applications à connecter">
+      <div class="card-h"><div><h2>Applications du client</h2><p>« Ouvrir le site officiel » ouvre le site du service dans un nouvel onglet — il ne connecte rien à Relay et n'importe aucun message. Courriel et SMS n'ont pas de bouton : ils sont « à brancher », côté serveur.</p></div><span class="pill off">0 connecté</span></div>
+      <div id="conn-list"></div>
+      <div class="detail" id="conn-detail" role="status"></div>
+      <div class="note"><b>Ce qu'il faut pour brancher le réel</b></div>
+      <ul class="steps">
+        <li><span class="num">1</span><span><b>Un serveur Relay sécurisé.</b> Les autorisations (jetons OAuth) ne peuvent pas vivre dans une page statique — elles doivent être gardées côté serveur.</span></li>
+        <li><span class="num">2</span><span><b>Les accès officiels de chaque plateforme.</b> WhatsApp Business / Cloud API et Messenger / Instagram via Meta, Bot API ou connexion Telegram, Gmail / Outlook via Google et Microsoft, SMS via votre opérateur ou un fournisseur agréé — chacun avec son approbation.</span></li>
+        <li><span class="num">3</span><span><b>L'autorisation de chaque client, dans le service lui-même.</b> Chaque client se connecte sur la page officielle du service et approuve Relay pour son propre compte. Ne donnez jamais votre mot de passe ni un code de connexion dans Relay ou dans un clavardage.</span></li>
+      </ul>
+      <div class="card-h" style="border-top:1px solid var(--line);border-bottom:0">
+        <div><h2 style="font-size:14px">OMEGA AI — assistante</h2><p>Travaillera uniquement sur vos fils réels, une fois connectés</p></div><span class="pill off">En attente</span>
+      </div>
+      <div class="server-status" id="server-status" role="status" aria-live="polite">
+        <div style="flex:1;min-width:180px">
+          <b>Serveur Cloudflare</b>
+          <span class="srv-url">https://fame-server.thastevefame.workers.dev</span>
+          <span id="server-status-text">Vérification de la santé du serveur en cours…</span>
+        </div>
+        <span class="pill" id="server-pill">Vérification…</span>
+      </div>
+    </aside>
+
+    <section class="card inbox" aria-label="Boîte de réception unifiée">
+      <div class="listpane">
+        <div class="search"><input id="search" type="search" placeholder="Rechercher dans vos messages réels…" aria-label="Rechercher" disabled></div>
+        <div class="filters" id="filters" role="group" aria-label="Filtrer par application"></div>
+        <div class="conv-list" id="conv-list">
+          <div class="empty">
+            <strong>Aucune conversation</strong>
+            <p>Il n'y a aucun message à montrer : aucun compte n'est connecté. Vos vrais fils apparaîtront ici dès qu'un service sera branché.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat" id="chat">
+        <div class="chat-head">
+          <div class="avatar" id="chat-avatar" style="background:#6f756f">·</div>
+          <div><b id="chat-name">Aucune conversation ouverte</b><div style="font-size:12px;color:var(--muted)" id="chat-sub">Connectez d'abord un compte réel, à gauche.</div></div>
+          <div class="chat-actions">
+            <button class="btn small" id="btn-summary" type="button" disabled>✦ Résumé OMEGA</button>
+            <button class="btn small" id="btn-suggest" type="button" disabled>Suggérer une réponse</button>
+          </div>
+        </div>
+        <div class="messages" id="messages">
+          <div class="empty">
+            <strong>Rien à afficher</strong>
+            <p>Relay ne montre que des messages réels provenant de vos comptes. Aucun fil inventé, aucun aperçu de démonstration.</p>
+          </div>
+        </div>
+        <div class="omega-box"><b>OMEGA AI en attente :</b> aucun résumé ni aucune suggestion ne peut être produit sans une vraie conversation connectée.</div>
+        <form class="composer" id="composer">
+          <textarea id="input" rows="1" placeholder="Écriture désactivée — aucun compte connecté" aria-label="Votre message" disabled></textarea>
+          <button class="btn primary" type="submit" disabled>Envoyer</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <section class="card client" aria-label="Préparation pour les clients réels">
+    <div class="card-h">
+      <div>
+        <h2>Prêt pour les clients réels</h2>
+        <p>Parcours d'accueil prévu pour chaque nouveau client — un compte par client, des données séparées, aucun accès partagé.</p>
+      </div>
+      <span class="pill">Accueil client</span>
+    </div>
+    <div class="client-steps">
+      <div class="cstep"><b>1 · Le client crée son compte Relay</b><p>Inscription avec son propre courriel et une vérification en deux étapes. Aucun compte partagé, aucun accès administrateur aux messages des autres clients.</p></div>
+      <div class="cstep"><b>2 · Il connecte ses propres services</b><p>WhatsApp, Messenger, Instagram, Telegram, courriel ou SMS — un service à la fois, depuis la page officielle de ce service. Relay ne demande jamais son mot de passe.</p></div>
+      <div class="cstep"><b>3 · Seuls ses messages apparaissent</b><p>La boîte n'affiche que les fils des comptes qu'il a lui-même autorisés. Un client ne voit jamais les conversations, les contacts ni les pièces jointes d'un autre client.</p></div>
+      <div class="cstep"><b>4 · Il garde le contrôle</b><p>Déconnexion d'un service en un clic, révocation de l'autorisation dans le service d'origine, et export ou suppression de ses données sur demande.</p></div>
+    </div>
+    <div class="client-grid">
+      <div class="client-col">
+        <h3>Ce que chaque client doit fournir</h3>
+        <ul>
+          <li><span class="tick">—</span><span>Son propre compte sur chaque service à relier (numéro WhatsApp vérifié, Page Facebook pour Messenger / Instagram, compte Google ou Microsoft pour le courriel).</span></li>
+          <li><span class="tick">—</span><span>Son autorisation explicite, donnée sur la page officielle du service — jamais un mot de passe, un code de connexion ou une clé collée dans Relay.</span></li>
+          <li><span class="tick">—</span><span>Pour les SMS : son numéro vérifié auprès de son opérateur ou d'un fournisseur agréé.</span></li>
+        </ul>
+      </div>
+      <div class="client-col">
+        <h3>Engagements envers chaque client</h3>
+        <ul>
+          <li><span class="tick">✓</span><span>Données séparées par client : aucune boîte, aucun fil, aucune recherche ne mélange deux clients.</span></li>
+          <li><span class="tick">✓</span><span>OMEGA AI ne lit que les fils du client connecté, et seulement pour le résumé ou la suggestion qu'il demande.</span></li>
+          <li><span class="tick">✓</span><span>Aucun message envoyé sans l'action du client dans son propre compte Relay.</span></li>
+        </ul>
+      </div>
+      <div class="client-col">
+        <h3>Ce qui bloque encore l'ouverture</h3>
+        <ul>
+          <li><span class="cross">✕</span><span>Le serveur Relay sécurisé qui gardera les autorisations (jetons OAuth) — une page statique ne peut pas les recevoir ni les protéger.</span></li>
+          <li><span class="cross">✕</span><span>Les approbations de chaque plateforme : Meta pour WhatsApp / Messenger / Instagram, Google et Microsoft pour les courriels, Telegram et les fournisseurs SMS.</span></li>
+          <li><span class="cross">✕</span><span>Les comptes clients eux-mêmes : tant qu'aucun client n'est inscrit et branché, cette boîte reste vide — c'est l'état réel, pas une démonstration.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card client" aria-label="Confidentialité">
+    <div class="card-h">
+      <div>
+        <h2>Confidentialité</h2>
+        <p>Comment vos données seront traitées quand les connexions réelles seront actives — et ce qui s'applique déjà aujourd'hui.</p>
+      </div>
+      <span class="pill">Vos données, vos règles</span>
+    </div>
+    <div class="client-grid">
+      <div class="client-col">
+        <h3>Aujourd'hui : rien n'est collecté</h3>
+        <ul>
+          <li><span class="tick">✓</span><span>Aucun compte connecté, aucun message reçu, lu ou conservé par Relay : cette page ne contient aucune de vos conversations.</span></li>
+          <li><span class="tick">✓</span><span>Les boutons « Ouvrir le site officiel » de WhatsApp, Messenger, Instagram et Telegram ouvrent le site du service dans un nouvel onglet — ils ne connectent rien à Relay. La connexion se fait là-bas, entre vous et le service — Relay ne voit ni votre mot de passe, ni votre code de connexion, ni le contenu de vos fils. Courriel et SMS n'ont aucun bouton : ils sont marqués « À brancher — serveur requis ».</span></li>
+          <li><span class="tick">✓</span><span>Aucun import automatique : ouvrir WhatsApp Web, Messenger, Instagram ou Telegram Web ne transfère rien vers Relay.</span></li>
+        </ul>
+      </div>
+      <div class="client-col">
+        <h3>Quand un service sera branché</h3>
+        <ul>
+          <li><span class="tick">✓</span><span>L'autorisation (jeton OAuth) sera gardée côté serveur Relay, jamais dans la page ni dans votre navigateur, et servira uniquement à afficher vos propres messages dans votre propre boîte.</span></li>
+          <li><span class="tick">✓</span><span>Données séparées par client : aucun fil, aucun contact, aucune recherche ne mélange deux clients, et aucun autre client ne peut voir vos conversations.</span></li>
+          <li><span class="tick">✓</span><span>OMEGA AI ne lira que les fils que vous lui demandez de résumer ou de traiter, dans votre compte seulement — jamais en arrière-plan sur l'ensemble de vos messages.</span></li>
+        </ul>
+      </div>
+      <div class="client-col">
+        <h3>Vos droits, en tout temps</h3>
+        <ul>
+          <li><span class="tick">✓</span><span>Révoquer un accès quand vous voulez : déconnexion dans Relay et révocation de l'autorisation dans le service d'origine (Meta, Google, Microsoft, Telegram) coupent l'accès immédiatement.</span></li>
+          <li><span class="tick">✓</span><span>Exporter ou supprimer vos données sur demande : ce qui a été importé dans Relay peut être effacé, sans toucher à vos messages dans le service d'origine.</span></li>
+          <li><span class="cross">✕</span><span>Jamais demandé, jamais accepté : votre mot de passe, un code de connexion reçu par texto ou courriel, ou une clé d'API collée dans Relay ou dans un clavardage. Toute demande de ce genre ne vient pas de Relay.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Relay — par Fame Software · Propulsé par OMEGA AI, le cœur maître de l'écosystème</span>
+    <span>Réel seulement : aucun message sans un vrai compte client connecté.</span>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+var PLATFORMS = {
+  whatsapp:{label:"WhatsApp", color:"#128c4b", short:"WA", url:"https://web.whatsapp.com/", page:"WhatsApp Web", need:"WhatsApp Business / Cloud API (Meta) — numéro vérifié et approbation Meta requis."},
+  messenger:{label:"Messenger", color:"#006aff", short:"ME", url:"https://www.messenger.com/", page:"Messenger", need:"Application Meta approuvée pour Messenger, avec connexion Facebook officielle de la Page ou du compte."},
+  instagram:{label:"Instagram", color:"#c13584", short:"IG", url:"https://www.instagram.com/", page:"Instagram", need:"Compte Instagram professionnel relié à une Page Facebook, via l'API Meta avec autorisation officielle."},
+  telegram:{label:"Telegram", color:"#1d8ac2", short:"TG", url:"https://web.telegram.org/", page:"Telegram Web", need:"Connexion Telegram officielle ou Bot API avec votre propre jeton de bot, gardé côté serveur."},
+  email:{label:"Courriel", color:"#7a6a53", short:"@", need:"Connexion OAuth officielle Google (Gmail) ou Microsoft (Outlook) — jamais votre mot de passe."},
+  sms:{label:"SMS", color:"#5b7a3a", short:"SMS", need:"Accès SMS via votre opérateur mobile ou un fournisseur agréé, avec votre numéro vérifié."}
+};
+var CONNECTIONS = [
+  {id:"whatsapp", desc:"Messages et appels manqués"},
+  {id:"messenger", desc:"Conversations Facebook"},
+  {id:"instagram", desc:"Messages directs"},
+  {id:"telegram", desc:"Canaux et discussions"},
+  {id:"email", desc:"Gmail, Outlook et autres"},
+  {id:"sms", desc:"Textos de votre téléphone"}
+];
+function toast(msg){ var t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(function(){t.classList.remove("show");},3600); }
+function renderConnections(){
+  var el=document.getElementById("conn-list"); el.innerHTML="";
+  CONNECTIONS.forEach(function(c){
+    var p=PLATFORMS[c.id];
+    var row=document.createElement("div"); row.className="conn";
+    row.innerHTML='<div class="dot" style="background:'+p.color+'">'+p.short+'</div><div class="conn-info"><b>'+p.label+'</b><span>'+c.desc+'</span><span>État : non connecté</span>'+(p.url?'<span>Ouvre le site officiel du service — ne connecte rien à Relay, aucun import automatique</span>':'<span>Pas de page de connexion à ouvrir — branchement côté serveur requis</span>')+'</div>';
+    function showDetail(){
+      var d=document.getElementById("conn-detail");
+      var manual=p.url?("<b>"+p.label+" — le bouton ouvre le site officiel, il ne connecte rien à Relay</b>Le bouton « Ouvrir le site officiel » ouvre "+p.page+", le site officiel du service, dans un nouvel onglet : vous vous y connectez vous-même, avec votre propre compte. Relay ne reçoit ni votre mot de passe ni vos messages par ce bouton — rien n'est importé automatiquement.<br><br>"):("<b>"+p.label+" — à brancher, serveur requis</b>Il n'y a pas de bouton « Ouvrir le site officiel » pour ce service : aucun lien officiel à ouvrir depuis cette page. Le branchement se fera côté serveur Relay, quand il existera.<br><br>");
+      d.innerHTML=manual+"<b>"+p.label+" — ce qu'exigera le branchement dans Relay</b>"+p.need+"<br><br>Cette page statique ne peut pas recevoir ni garder cette autorisation : il faut le serveur Relay sécurisé (étape 1, à gauche). Aucune connexion n'a été simulée et aucun message n'a été importé.";
+      d.classList.add("show");
+      d.scrollIntoView({block:"nearest", behavior:"smooth"});
+    }
+    if(p.url){
+      var b=document.createElement("a"); b.className="btn small primary"; b.href=p.url; b.target="_blank"; b.rel="noopener noreferrer";
+      b.textContent="Ouvrir le site officiel"; b.style.cssText="text-decoration:none;display:inline-flex;align-items:center;min-height:36px;white-space:nowrap";
+      b.setAttribute("aria-label","Ouvrir le site officiel de "+p.label+" — ouvre "+p.page+" (page officielle, nouvel onglet) ; ne connecte rien à Relay");
+      b.addEventListener("click", showDetail);
+      row.appendChild(b);
+    }else{
+      var box=document.createElement("div"); box.style.cssText="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0";
+      var tag=document.createElement("span"); tag.className="pill off"; tag.textContent="À brancher — serveur requis";
+      var det=document.createElement("button"); det.type="button"; det.className="btn small"; det.textContent="Détails";
+      det.setAttribute("aria-label","Détails du branchement de "+p.label);
+      det.addEventListener("click", showDetail);
+      box.appendChild(tag); box.appendChild(det);
+      row.appendChild(box);
+    }
+    el.appendChild(row);
+  });
+}
+function renderFilters(){
+  var el=document.getElementById("filters"); el.innerHTML="";
+  var items=[["all","Tous"]].concat(Object.keys(PLATFORMS).map(function(k){return [k,PLATFORMS[k].label];}));
+  items.forEach(function(it, i){
+    var b=document.createElement("button"); b.type="button"; b.className="chip"+(i===0?" active":""); b.textContent=it[1]; b.disabled=true;
+    el.appendChild(b);
+  });
+}
+document.getElementById("composer").addEventListener("submit", function(e){ e.preventDefault(); toast("Envoi impossible : aucun compte réel n'est connecté."); });
+var SERVER_URL = "https://fame-server.thastevefame.workers.dev";
+function checkServerHealth(){
+  var txt=document.getElementById("server-status-text");
+  var pill=document.getElementById("server-pill");
+  if(!txt||!pill) return;
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
+  fetch(SERVER_URL+"/api/health", ctrl?{signal:ctrl.signal}:{cache:"no-store"})
+    .then(function(r){ if(timer) clearTimeout(timer); if(!r.ok) throw new Error("http "+r.status); return r.json().catch(function(){return {};}); })
+    .then(function(){
+      txt.textContent="Santé du serveur vérifiée : le nouveau serveur Cloudflare répond. Cela ne connecte aucun compte à Relay — la boîte reste vide tant qu'aucun service n'est branché.";
+      pill.textContent="En ligne";
+      pill.className="pill ok";
+    })
+    .catch(function(){
+      if(timer) clearTimeout(timer);
+      txt.textContent="Le nouveau serveur Cloudflare ne répond pas à la vérification de santé pour le moment. Aucun compte n'est connecté et la boîte reste vide.";
+      pill.textContent="Hors ligne";
+      pill.className="pill off";
+    });
+}
+renderConnections(); renderFilters(); checkServerHealth();
+</script>
+</body>
+</html>
