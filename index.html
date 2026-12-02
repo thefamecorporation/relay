@@ -32,6 +32,7 @@ h1 em{font-style:normal;color:var(--teal)}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:104px}
 .stat b{display:block;font-size:20px;line-height:1}
 .stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.stat-note{margin:8px 0 0;font-size:13px;color:var(--muted);max-width:340px}
 .rating{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .rating .score{font-size:34px;font-weight:800;line-height:1;color:var(--teal);letter-spacing:-.02em}
 .rating .r-main b{display:block;font-size:15px}
@@ -135,10 +136,21 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
       <h1>Tous vos messages, <em>au même endroit.</em></h1>
       <p class="lede">Relay réunit WhatsApp, Messenger, Instagram, Telegram, vos courriels et vos SMS dans une seule boîte. Préparé pour des clients réels : chaque client connecte ses propres comptes, voit uniquement ses propres messages, et peut révoquer un accès en tout temps. Mode réel seulement — aucun fil d'exemple, aucun envoi simulé.</p>
     </div>
-    <div class="stats" aria-label="Aperçu réel">
-      <div class="stat"><b>0</b><span>Conversations</span></div>
-      <div class="stat"><b>0</b><span>Non lus</span></div>
-      <div class="stat"><b>0 / 6</b><span>Comptes connectés</span></div>
+    <div>
+      <div class="stats" aria-label="Aperçu réel">
+        <div class="stat"><b>0</b><span>Conversations</span></div>
+        <div class="stat"><b>0</b><span>Non lus</span></div>
+        <div class="stat"><b>0 / 6</b><span>Comptes connectés</span></div>
+      </div>
+      <p class="stat-note">Aucun service ne peut être branché aujourd'hui — le serveur Relay sécurisé (OAuth) n'existe pas encore.</p>
+    </div>
+  </div>
+
+  <div class="banner" role="alert">
+    <div aria-hidden="true">●</div>
+    <div>
+      <b>Aucun compte client connecté — boîte vide, pour vrai.</b>
+      <p>Toutes les conversations d'exemple et tous les envois de démonstration ont été retirés. Tant qu'un client n'a pas branché un service par son autorisation officielle, Relay n'affiche rien et n'envoie rien — pour ce client comme pour tous les autres.</p>
     </div>
   </div>
 
@@ -151,14 +163,6 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
     <div class="r-avg">
       <b>6,0/10</b>
       <span>Moyenne de Relay, ronde R13 (5 testeurs)</span>
-    </div>
-  </div>
-
-  <div class="banner" role="alert">
-    <div aria-hidden="true">●</div>
-    <div>
-      <b>Aucun compte client connecté — boîte vide, pour vrai.</b>
-      <p>Toutes les conversations d'exemple et tous les envois de démonstration ont été retirés. Tant qu'un client n'a pas branché un service par son autorisation officielle, Relay n'affiche rien et n'envoie rien — pour ce client comme pour tous les autres.</p>
     </div>
   </div>
 
@@ -366,27 +370,41 @@ function renderFilters(){
 }
 document.getElementById("composer").addEventListener("submit", function(e){ e.preventDefault(); toast("Envoi impossible : aucun compte réel n'est connecté."); });
 var SERVER_URL = "https://fame-server.thastevefame.workers.dev";
-function checkServerHealth(){
+var HEALTH_CACHE_MS = 5*60*1000;
+var healthCache = null; // {ok:boolean, at:number} — dernier résultat connu, gardé en mémoire 5 minutes
+function applyHealth(ok){
   var txt=document.getElementById("server-status-text");
   var pill=document.getElementById("server-pill");
   if(!txt||!pill) return;
+  if(ok){
+    txt.textContent="Santé du serveur vérifiée : le nouveau serveur Cloudflare répond. Cela ne connecte aucun compte à Relay — la boîte reste vide tant qu'aucun service n'est branché.";
+    pill.textContent="En ligne";
+    pill.className="pill ok";
+  }else{
+    txt.textContent="Le nouveau serveur Cloudflare ne répond pas à la vérification de santé pour le moment. Aucun compte n'est connecté et la boîte reste vide.";
+    pill.textContent="Hors ligne";
+    pill.className="pill off";
+  }
+}
+function checkServerHealth(){
+  if(healthCache && (Date.now()-healthCache.at) < HEALTH_CACHE_MS){ applyHealth(healthCache.ok); return; }
   var ctrl=("AbortController" in window)?new AbortController():null;
   var timer=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
-  fetch(SERVER_URL+"/api/health", ctrl?{signal:ctrl.signal}:{cache:"no-store"})
+  fetch(SERVER_URL+"/api/health", ctrl?{signal:ctrl.signal}:{})
     .then(function(r){ if(timer) clearTimeout(timer); if(!r.ok) throw new Error("http "+r.status); return r.json().catch(function(){return {};}); })
     .then(function(){
-      txt.textContent="Santé du serveur vérifiée : le nouveau serveur Cloudflare répond. Cela ne connecte aucun compte à Relay — la boîte reste vide tant qu'aucun service n'est branché.";
-      pill.textContent="En ligne";
-      pill.className="pill ok";
+      healthCache={ok:true, at:Date.now()};
+      applyHealth(true);
     })
     .catch(function(){
       if(timer) clearTimeout(timer);
-      txt.textContent="Le nouveau serveur Cloudflare ne répond pas à la vérification de santé pour le moment. Aucun compte n'est connecté et la boîte reste vide.";
-      pill.textContent="Hors ligne";
-      pill.className="pill off";
+      healthCache={ok:false, at:Date.now()};
+      applyHealth(false);
     });
 }
 renderConnections(); renderFilters(); checkServerHealth();
+setInterval(function(){ if(!document.hidden){ checkServerHealth(); } }, 60000);
+document.addEventListener("visibilitychange", function(){ if(!document.hidden){ checkServerHealth(); } });
 </script>
 </body>
 </html>
