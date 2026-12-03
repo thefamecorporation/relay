@@ -118,6 +118,14 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
 .cstep{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
 .cstep b{display:block;font-size:13px;margin-bottom:4px}
 .cstep p{margin:0;font-size:13px;color:var(--muted)}
+.mc-list{display:grid}
+.mc-row{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.mc-row:last-child{border-bottom:0}
+.mc-row .mc-dot{width:10px;height:10px;border-radius:50%;background:var(--red);flex-shrink:0}
+.mc-row b{flex:1;min-width:0}
+.mc-row .pill{font-size:10px}
+.srv-line{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);margin-top:4px;word-break:break-all}
+.srv-line .tag{font-weight:700;color:var(--ink);flex-shrink:0}
 </style>
 </head>
 <body>
@@ -182,12 +190,19 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
       </div>
       <div class="server-status" id="server-status" role="status" aria-live="polite">
         <div style="flex:1;min-width:180px">
-          <b>Serveur Cloudflare</b>
-          <span class="srv-url">https://fame-server.thastevefame.workers.dev</span>
-          <span id="server-status-text">Vérification de la santé du serveur en cours…</span>
+          <b>Multi-connecteur — serveurs Cloudflare</b>
+          <span class="srv-line"><span class="tag">Principal</span><span>https://fame-server.thastevefame.workers.dev</span></span>
+          <span class="srv-line"><span class="tag">Secours</span><span>https://fame-server-backup.thastevefame.workers.dev</span></span>
+          <span id="server-status-text">Vérification de la santé des serveurs en cours…</span>
+          <span class="srv-line"><span class="tag">Serveur utilisé</span><span id="server-active">—</span></span>
         </div>
         <span class="pill" id="server-pill">Vérification…</span>
       </div>
+      <div class="card-h" style="border-top:1px solid var(--line);border-bottom:0">
+        <div><h2 style="font-size:14px">Connecteurs</h2><p>Statut réel de chaque service de messagerie</p></div><span class="pill off">0 / 6 connecté</span>
+      </div>
+      <div class="mc-list" id="mc-list" aria-label="Statut des connecteurs de messagerie"></div>
+      <div class="note" style="border-top:1px solid var(--line)">Un connecteur passe à « Connecté » seulement quand un client a autorisé le service sur sa page officielle et que le serveur Relay garde cette autorisation. Tant que ce n'est pas le cas, le statut reste « Non connecté » — aucun statut n'est inventé.</div>
     </aside>
 
     <section class="card inbox" aria-label="Boîte de réception unifiée">
@@ -369,40 +384,77 @@ function renderFilters(){
   });
 }
 document.getElementById("composer").addEventListener("submit", function(e){ e.preventDefault(); toast("Envoi impossible : aucun compte réel n'est connecté."); });
-var SERVER_URL = "https://fame-server.thastevefame.workers.dev";
+var SERVERS = [
+  {key:"principal", label:"Principal", url:"https://fame-server.thastevefame.workers.dev"},
+  {key:"secours", label:"Secours", url:"https://fame-server-backup.thastevefame.workers.dev"}
+];
+var activeServer = null; // serveur qui a répondu en dernier — tous les appels passent par lui
 var HEALTH_CACHE_MS = 5*60*1000;
-var healthCache = null; // {ok:boolean, at:number} — dernier résultat connu, gardé en mémoire 5 minutes
-function applyHealth(ok){
+var healthCache = null; // {server:object|null, at:number} — dernier résultat connu, gardé en mémoire 5 minutes
+function pingServer(srv){
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
+  return fetch(srv.url+"/api/health", ctrl?{signal:ctrl.signal}:{})
+    .then(function(r){ if(timer) clearTimeout(timer); if(!r.ok) throw new Error("http "+r.status); return srv; })
+    .catch(function(){ if(timer) clearTimeout(timer); throw new Error("down"); });
+}
+// Multi-connecteur : essaie le serveur principal, puis le serveur de secours si le principal ne répond pas.
+function fetchServer(path, opts){
+  function attempt(i){
+    if(i>=SERVERS.length) return Promise.reject(new Error("all servers down"));
+    var srv=SERVERS[i];
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
+    var o={}; if(opts){ for(var k in opts) o[k]=opts[k]; }
+    if(ctrl) o.signal=ctrl.signal;
+    return fetch(srv.url+path, o)
+      .then(function(r){ if(timer) clearTimeout(timer); if(!r.ok) throw new Error("http "+r.status); activeServer=srv; return r; })
+      .catch(function(e){ if(timer) clearTimeout(timer); if(i+1<SERVERS.length) return attempt(i+1); throw e; });
+  }
+  return attempt(0);
+}
+function applyHealth(server){
   var txt=document.getElementById("server-status-text");
   var pill=document.getElementById("server-pill");
+  var act=document.getElementById("server-active");
   if(!txt||!pill) return;
-  if(ok){
-    txt.textContent="Santé du serveur vérifiée : le nouveau serveur Cloudflare répond. Cela ne connecte aucun compte à Relay — la boîte reste vide tant qu'aucun service n'est branché.";
-    pill.textContent="En ligne";
+  if(server){
+    txt.textContent="Santé vérifiée : le serveur "+server.label.toLowerCase()+" répond. Les appels passent par lui"+(server.key==="secours"?" (le principal n'a pas répondu, bascule automatique sur le secours)":"")+". Cela ne connecte aucun compte à Relay — la boîte reste vide tant qu'aucun service n'est branché.";
+    pill.textContent="En ligne — "+server.label;
     pill.className="pill ok";
+    if(act) act.textContent=server.label+" — "+server.url;
   }else{
-    txt.textContent="Le nouveau serveur Cloudflare ne répond pas à la vérification de santé pour le moment. Aucun compte n'est connecté et la boîte reste vide.";
+    txt.textContent="Ni le serveur principal ni le serveur de secours ne répondent à la vérification de santé pour le moment. Aucun compte n'est connecté et la boîte reste vide.";
     pill.textContent="Hors ligne";
     pill.className="pill off";
+    if(act) act.textContent="Aucun — les deux serveurs sont injoignables";
   }
 }
 function checkServerHealth(){
-  if(healthCache && (Date.now()-healthCache.at) < HEALTH_CACHE_MS){ applyHealth(healthCache.ok); return; }
-  var ctrl=("AbortController" in window)?new AbortController():null;
-  var timer=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
-  fetch(SERVER_URL+"/api/health", ctrl?{signal:ctrl.signal}:{})
-    .then(function(r){ if(timer) clearTimeout(timer); if(!r.ok) throw new Error("http "+r.status); return r.json().catch(function(){return {};}); })
-    .then(function(){
-      healthCache={ok:true, at:Date.now()};
-      applyHealth(true);
+  if(healthCache && (Date.now()-healthCache.at) < HEALTH_CACHE_MS){ applyHealth(healthCache.server); return; }
+  pingServer(SERVERS[0])
+    .catch(function(){ return pingServer(SERVERS[1]); })
+    .then(function(srv){
+      activeServer=srv;
+      healthCache={server:srv, at:Date.now()};
+      applyHealth(srv);
     })
     .catch(function(){
-      if(timer) clearTimeout(timer);
-      healthCache={ok:false, at:Date.now()};
-      applyHealth(false);
+      activeServer=null;
+      healthCache={server:null, at:Date.now()};
+      applyHealth(null);
     });
 }
-renderConnections(); renderFilters(); checkServerHealth();
+function renderConnectors(){
+  var el=document.getElementById("mc-list"); if(!el) return; el.innerHTML="";
+  CONNECTIONS.forEach(function(c){
+    var p=PLATFORMS[c.id];
+    var row=document.createElement("div"); row.className="mc-row";
+    row.innerHTML='<span class="mc-dot" aria-hidden="true"></span><b>'+p.label+'</b><span class="pill off">Non connecté</span>';
+    el.appendChild(row);
+  });
+}
+renderConnections(); renderFilters(); renderConnectors(); checkServerHealth();
 setInterval(function(){ if(!document.hidden){ checkServerHealth(); } }, 60000);
 document.addEventListener("visibilitychange", function(){ if(!document.hidden){ checkServerHealth(); } });
 </script>
