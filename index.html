@@ -117,8 +117,14 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
 .cstep{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
 .cstep b{display:block;font-size:13px;margin-bottom:4px}
 .cstep p{margin:0;font-size:13px;color:var(--muted)}
+.consent{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:10px;cursor:pointer}
+.consent input{margin-top:2px;width:18px;height:18px;flex-shrink:0;accent-color:var(--teal)}
+.progress-block{display:flex;align-items:center;gap:10px;flex-basis:100%;font-size:13px;font-weight:600;flex-wrap:wrap}
+.pbar{flex:1;min-width:120px;height:10px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+.pbar-fill{height:100%;width:0%;background:var(--teal)}
 .mc-list{display:grid}
-.mc-row{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.mc-row{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+.mc-next{flex-basis:100%;font-size:12px;color:var(--muted);margin-left:20px}
 .mc-row:last-child{border-bottom:0}
 .mc-row .mc-dot{width:10px;height:10px;border-radius:50%;background:var(--red);flex-shrink:0}
 .mc-row b{flex:1;min-width:0}
@@ -197,15 +203,18 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
   <div class="lab">
     <section class="card" aria-label="Essayer ORACLE dès maintenant">
       <h2>Essayez ORACLE dès maintenant — sans compte</h2>
-      <p class="sub">Collez un message que vous avez reçu (de n'importe quel service) : ORACLE le résume et prépare un brouillon de réponse, ici même. Le traitement se fait dans votre navigateur — le texte collé n'est ni envoyé ni conservé, et rien n'est transmis à un service.</p>
+      <p class="sub">Collez un message que vous avez reçu (de n'importe quel service) : ORACLE le résume et prépare un brouillon de réponse, ici même. Par défaut, le traitement se fait dans votre navigateur. Vous pouvez aussi, si vous cochez la case, envoyer le message à OMEGA AI sur le serveur Fame Software pour un résumé.</p>
       <label for="lab-input" style="font-size:13px;font-weight:600">Message à traiter</label>
       <textarea id="lab-input" rows="5" placeholder="Collez ici le message reçu…" aria-label="Message à traiter"></textarea>
+      <label class="consent" for="lab-consent"><input type="checkbox" id="lab-consent"> <span>J'autorise l'envoi de ce message à OMEGA AI (serveur Fame Software) pour obtenir le résumé — rien n'est envoyé sans cette case.</span></label>
       <div class="lab-actions">
         <button class="btn primary" type="button" id="lab-run">✦ Résumer + brouillon ORACLE</button>
+        <button class="btn" type="button" id="lab-send-omega">Envoyer à OMEGA et résumer</button>
         <button class="btn" type="button" id="lab-clear">Effacer</button>
+        <span class="saved-at" id="lab-send-status" role="status" aria-live="polite"></span>
       </div>
       <div class="oracle-out" id="lab-out" role="status" aria-live="polite">
-        <div class="ob"><b>Résumé</b><span id="lab-summary"></span></div>
+        <div class="ob"><b>Résumé</b><span id="lab-summary"></span><span class="saved-at" id="lab-sum-src" style="display:block;margin-top:6px"></span></div>
         <div class="ob"><b>Brouillon de réponse (à relire avant tout envoi)</b><span id="lab-draft"></span></div>
         <div class="lab-actions" style="margin-top:0">
           <button class="btn small" type="button" id="lab-copy">Copier le brouillon</button>
@@ -229,7 +238,13 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
 
   <div class="layout">
     <aside class="card" aria-label="Applications à connecter">
-      <div class="card-h"><div><h2>Applications du client</h2><p>« Ouvrir le site officiel » ouvre le site du service dans un nouvel onglet — il ne connecte rien à Relay. Courriel et SMS se branchent côté serveur.</p></div><span class="pill off">0 connecté</span></div>
+      <div class="card-h" style="flex-wrap:wrap"><div><h2>Applications du client</h2><p>« Ouvrir le site officiel » ouvre le site du service dans un nouvel onglet — il ne connecte rien à Relay. Courriel et SMS se branchent côté serveur.</p></div><span class="pill off">0 connecté</span>
+        <div class="progress-block">
+          <span id="conn-progress-text">Progression du branchement : 0/6 services branchés</span>
+          <div class="pbar" id="conn-progress" role="progressbar" aria-label="Progression du branchement" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"><div class="pbar-fill" id="conn-progress-bar"></div></div>
+          <span id="conn-progress-num">0/6</span>
+        </div>
+      </div>
       <div id="conn-list"></div>
       <div class="detail" id="conn-detail" role="status"></div>
       <div class="note"><b>Ce qu'il faut pour brancher le réel</b></div>
@@ -458,6 +473,23 @@ var CONNECTIONS = [
   {id:"email", desc:"Gmail, Outlook et autres"},
   {id:"sms", desc:"Textos de votre téléphone"}
 ];
+var NEXT_STEPS = {
+  whatsapp:{full:"OAuth WhatsApp : serveur requis — étape bloquée (créez un compte WhatsApp Business et demandez l'accès à la Cloud API dans Meta for Developers)", short:"OAuth WhatsApp : serveur requis — étape bloquée"},
+  messenger:{full:"OAuth Messenger : serveur requis — étape bloquée (créez une application dans Meta for Developers et demandez l'autorisation Messenger pour votre Page Facebook)", short:"OAuth Messenger : serveur requis — étape bloquée"},
+  instagram:{full:"OAuth Instagram : serveur requis — étape bloquée (passez le compte en professionnel, reliez-le à une Page Facebook, puis autorisation via l'API Meta)", short:"OAuth Instagram : serveur requis — étape bloquée"},
+  telegram:{full:"Telegram : serveur requis — étape bloquée (créez votre bot avec @BotFather, /newbot — le jeton sera déposé côté serveur Relay, jamais dans cette page)", short:"Telegram : serveur requis — étape bloquée"},
+  email:{full:"OAuth courriel : serveur requis — étape bloquée (autorisation officielle Google ou Microsoft, depuis le serveur Relay — jamais votre mot de passe ici)", short:"OAuth courriel : serveur requis — étape bloquée"},
+  sms:{full:"SMS : serveur requis — étape bloquée (accès via votre opérateur mobile ou un fournisseur agréé, avec votre numéro vérifié — côté serveur seulement)", short:"SMS : serveur requis — étape bloquée"}
+};
+function updateConnProgress(){
+  var total=CONNECTIONS.length;
+  var done=CONNECTIONS.filter(function(c){ return !!c.connected; }).length;
+  var pct=total?Math.round(done/total*100):0;
+  var t=document.getElementById("conn-progress-text"); if(t) t.textContent="Progression du branchement : "+done+"/"+total+" services branchés";
+  var b=document.getElementById("conn-progress-bar"); if(b) b.style.width=pct+"%";
+  var n=document.getElementById("conn-progress-num"); if(n) n.textContent=done+"/"+total;
+  var pb=document.getElementById("conn-progress"); if(pb) pb.setAttribute("aria-valuenow", String(done));
+}
 function toast(msg){ var t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(function(){t.classList.remove("show");},3600); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(ch){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]; }); }
 function renderConnections(){
@@ -465,7 +497,7 @@ function renderConnections(){
   CONNECTIONS.forEach(function(c){
     var p=PLATFORMS[c.id];
     var row=document.createElement("div"); row.className="conn";
-    row.innerHTML='<div class="dot" style="background:'+esc(p.color)+'">'+esc(p.short)+'</div><div class="conn-info"><b>'+esc(p.label)+'</b><span>'+esc(c.desc)+'</span><span>État : non connecté</span>'+(p.url?'<span>Ouvre le site officiel du service — ne connecte rien à Relay, aucun import automatique</span>':'<span>Pas de page de connexion à ouvrir — branchement côté serveur requis</span>')+'</div>';
+    row.innerHTML='<div class="dot" style="background:'+esc(p.color)+'">'+esc(p.short)+'</div><div class="conn-info"><b>'+esc(p.label)+'</b><span>'+esc(c.desc)+'</span><span>État : non connecté</span><span>Prochaine étape : '+esc(NEXT_STEPS[c.id].full)+'</span>'+(p.url?'<span>Ouvre le site officiel du service — ne connecte rien à Relay, aucun import automatique</span>':'<span>Pas de page de connexion à ouvrir — branchement côté serveur requis</span>')+'</div>';
     function showDetail(){
       var d=document.getElementById("conn-detail");
       var manual=p.url?("<b>"+esc(p.label)+" — le bouton ouvre le site officiel, il ne connecte rien à Relay</b>Le bouton « Ouvrir le site officiel » ouvre "+esc(p.page)+", le site officiel du service, dans un nouvel onglet : vous vous y connectez vous-même, avec votre propre compte. Relay ne reçoit ni votre mot de passe ni vos messages par ce bouton — rien n'est importé automatiquement.<br><br>"):("<b>"+esc(p.label)+" — à brancher, serveur requis</b>Il n'y a pas de bouton « Ouvrir le site officiel » pour ce service : aucun lien officiel à ouvrir depuis cette page. Le branchement se fera côté serveur Relay, quand il existera.<br><br>");
@@ -553,7 +585,7 @@ function renderConnectors(){
   CONNECTIONS.forEach(function(c){
     var p=PLATFORMS[c.id];
     var row=document.createElement("div"); row.className="mc-row";
-    row.innerHTML='<span class="mc-dot" aria-hidden="true"></span><b>'+esc(p.label)+'</b><span class="pill off">Non connecté</span>';
+    row.innerHTML='<span class="mc-dot" aria-hidden="true"></span><b>'+esc(p.label)+'</b><span class="pill off">Non connecté</span><span class="mc-next">Prochaine étape : '+esc(NEXT_STEPS[c.id].short)+'</span>';
     el.appendChild(row);
   });
 }
@@ -585,15 +617,60 @@ function oracleDraft(text, info){
   var run=document.getElementById("lab-run"); if(!run) return;
   var input=document.getElementById("lab-input"), out=document.getElementById("lab-out");
   var sumEl=document.getElementById("lab-summary"), draftEl=document.getElementById("lab-draft");
+  var srcEl=document.getElementById("lab-sum-src");
+  var sendBtn=document.getElementById("lab-send-omega");
+  var consent=document.getElementById("lab-consent");
+  var sendStatus=document.getElementById("lab-send-status");
   run.addEventListener("click", function(){
     var text=input.value.trim();
     if(!text){ toast("Collez d'abord un message dans le champ, puis relancez ORACLE."); input.focus(); return; }
     var info=oracleSummarize(text);
     sumEl.textContent=info.summary;
+    if(srcEl) srcEl.textContent="";
     draftEl.textContent=oracleDraft(text, info);
     out.classList.add("show");
     out.scrollIntoView({block:"nearest", behavior:"smooth"});
   });
+  if(sendBtn){
+    sendBtn.addEventListener("click", function(){
+      var text=input.value.trim();
+      if(!text){ toast("Collez d'abord un message dans le champ, puis relancez ORACLE."); input.focus(); return; }
+      if(!consent || !consent.checked){
+        if(sendStatus) sendStatus.textContent="Cochez d'abord la case de consentement — rien n'est envoyé sans votre accord.";
+        toast("Cochez d'abord la case de consentement — rien n'est envoyé sans votre accord.");
+        return;
+      }
+      var info=oracleSummarize(text);
+      draftEl.textContent=oracleDraft(text, info);
+      out.classList.add("show");
+      if(sendStatus) sendStatus.textContent="Envoi à OMEGA en cours…";
+      sendBtn.disabled=true;
+      // Les écritures passent par le serveur principal seulement : on utilise le serveur actif
+      // du multi-connecteur uniquement s'il s'agit du principal, sinon le principal directement.
+      var base=(activeServer && activeServer.key==="principal")?activeServer.url:SERVERS[0].url;
+      var ctrl=("AbortController" in window)?new AbortController():null;
+      var timer=ctrl?setTimeout(function(){ctrl.abort();},20000):null;
+      fetch(base+"/api/omega/ask", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({prompt:text}), signal:ctrl?ctrl.signal:undefined})
+        .then(function(r){ if(timer) clearTimeout(timer); if(!r.ok) throw new Error("http "+r.status); return r.json(); })
+        .then(function(data){
+          var reply=data?(data.reply||data.response||data.answer||data.text||data.result):null;
+          if(typeof reply!=="string" || !reply.trim()) throw new Error("empty");
+          sumEl.textContent=reply.trim();
+          if(srcEl) srcEl.textContent="Résumé par OMEGA AI (serveur)";
+          if(sendStatus) sendStatus.textContent="";
+        })
+        .catch(function(){
+          if(timer) clearTimeout(timer);
+          sumEl.textContent=info.summary;
+          if(srcEl) srcEl.textContent="OMEGA indisponible — résumé local affiché à la place";
+          if(sendStatus) sendStatus.textContent="";
+        })
+        .then(function(){
+          sendBtn.disabled=false;
+          out.scrollIntoView({block:"nearest", behavior:"smooth"});
+        });
+    });
+  }
   document.getElementById("lab-clear").addEventListener("click", function(){
     input.value=""; out.classList.remove("show"); input.focus();
   });
@@ -629,7 +706,7 @@ function oracleDraft(text, info){
     toast("Note effacée.");
   });
 })();
-renderConnections(); renderFilters(); renderConnectors(); checkServerHealth();
+renderConnections(); renderFilters(); renderConnectors(); updateConnProgress(); checkServerHealth();
 setInterval(function(){ if(!document.hidden){ checkServerHealth(); } }, 60000);
 document.addEventListener("visibilitychange", function(){ if(!document.hidden){ checkServerHealth(); } });
 </script>
