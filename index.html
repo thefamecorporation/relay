@@ -89,7 +89,6 @@ h1 em{font-style:normal;color:var(--teal)}
 .omega-box b{color:var(--amber)}
 .server-status{padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .server-status b{color:var(--ink)}
-.server-status .srv-url{display:block;font-size:12px;word-break:break-all}
 .pill.ok{background:#dcfce7;color:#166534}
 @media (prefers-color-scheme: dark){.pill.ok{background:#14291c;color:#86efac}}
 .composer{padding:12px;border-top:1px solid var(--line);display:flex;gap:8px;background:var(--surface);flex-wrap:wrap}
@@ -156,14 +155,14 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
       <div aria-hidden="true">●</div>
       <div>
         <b>JavaScript est désactivé dans votre navigateur.</b>
-        <p>La liste des services (WhatsApp, Messenger, Instagram, Telegram, Courriel, SMS), les filtres et les détails de branchement sont affichés par JavaScript : sans lui, cette page ne montre que l'état actuel — aucun compte connecté, aucune conversation, aucun message. Activez JavaScript pour voir les boutons « Ouvrir le site officiel » (ils ouvrent le site de chaque service, ils ne connectent rien à Relay) et le libellé « À brancher — serveur requis » pour Courriel et SMS. Rien n'est perdu : Relay ne contient aucune de vos conversations.</p>
+        <p>La liste des services, les filtres et les détails de branchement sont affichés par JavaScript : sans lui, cette page ne montre que l'état actuel — aucun compte connecté, aucune conversation, aucun message. Les liens officiels des 6 services restent visibles plus bas. Relay ne contient aucune de vos conversations.</p>
       </div>
     </div>
   </noscript>
   <div class="toprow">
     <div>
       <h1>Tous vos messages, <em>au même endroit.</em></h1>
-      <p class="lede">Relay réunit WhatsApp, Messenger, Instagram, Telegram, vos courriels et vos SMS dans une seule boîte. Préparé pour des clients réels : chaque client connecte ses propres comptes, voit uniquement ses propres messages, et peut révoquer un accès en tout temps. Mode réel seulement — aucun fil d'exemple, aucun envoi simulé.</p>
+      <p class="lede">Relay réunit WhatsApp, Messenger, Instagram, Telegram, vos courriels et vos SMS dans une seule boîte. Chaque client connecte ses propres comptes, voit uniquement ses propres messages, et peut révoquer un accès en tout temps.</p>
     </div>
     <div>
       <div class="stats" aria-label="Aperçu réel">
@@ -179,19 +178,19 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
     <div aria-hidden="true">●</div>
     <div>
       <b>Aucun compte client connecté — boîte vide, pour vrai.</b>
-      <p>Toutes les conversations d'exemple et tous les envois de démonstration ont été retirés. Tant qu'un client n'a pas branché un service par son autorisation officielle, Relay n'affiche rien et n'envoie rien — pour ce client comme pour tous les autres.</p>
+      <p>Tant qu'un client n'a pas branché un service par son autorisation officielle, Relay n'affiche rien et n'envoie rien — pour ce client comme pour tous les autres.</p>
     </div>
   </div>
 
   <div class="rating" aria-label="Notes reçues aux tests">
     <div class="score">10/10</div>
     <div class="r-main">
-      <b>Meilleure note reçue : 10/10 — testeur Performance, ronde R13</b>
-      <span>Note individuelle la plus élevée attribuée à Relay lors des rondes de tests par les 5 IA — ce n'est ni une note globale ni la moyenne de l'application.</span>
+      <b>Meilleure note reçue : 10/10 — testeur Performance</b>
+      <span>Note individuelle la plus élevée attribuée à Relay lors des tests par les 5 IA — ce n'est ni une note globale ni la moyenne de l'application.</span>
     </div>
     <div class="r-avg">
       <b>6,0/10</b>
-      <span>Moyenne de Relay, ronde R13 (5 testeurs)</span>
+      <span>Moyenne de Relay (5 testeurs)</span>
     </div>
   </div>
 
@@ -230,7 +229,7 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
 
   <div class="layout">
     <aside class="card" aria-label="Applications à connecter">
-      <div class="card-h"><div><h2>Applications du client</h2><p>« Ouvrir le site officiel » ouvre le site du service dans un nouvel onglet — il ne connecte rien à Relay et n'importe aucun message. Courriel et SMS n'ont pas de bouton : ils sont « à brancher », côté serveur.</p></div><span class="pill off">0 connecté</span></div>
+      <div class="card-h"><div><h2>Applications du client</h2><p>« Ouvrir le site officiel » ouvre le site du service dans un nouvel onglet — il ne connecte rien à Relay. Courriel et SMS se branchent côté serveur.</p></div><span class="pill off">0 connecté</span></div>
       <div id="conn-list"></div>
       <div class="detail" id="conn-detail" role="status"></div>
       <div class="note"><b>Ce qu'il faut pour brancher le réel</b></div>
@@ -249,7 +248,7 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
           <span class="srv-line"><span class="tag">Secours</span><span>https://fame-server-backup.thastevefame.workers.dev</span></span>
           <span id="server-status-text">Vérification de la santé des serveurs en cours…</span>
           <span class="srv-line"><span class="tag">Serveur utilisé</span><span id="server-active">—</span></span>
-          <span class="srv-line"><span class="tag">Dernière vérification</span><span id="server-checked-at">État connu au 2 décembre 2026 — nouvelle vérification en cours…</span></span>
+          <span class="srv-line"><span class="tag">Dernière vérification</span><span id="server-checked-at">Vérification en cours…</span></span>
         </div>
         <span class="pill" id="server-pill">Vérification…</span>
       </div>
@@ -257,7 +256,7 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
         <div><h2 style="font-size:14px">Connecteurs</h2><p>Statut réel de chaque service de messagerie</p></div><span class="pill off">0 / 6 connecté</span>
       </div>
       <div class="mc-list" id="mc-list" aria-label="Statut des connecteurs de messagerie"></div>
-      <div class="note" style="border-top:1px solid var(--line)">Un connecteur passe à « Connecté » seulement quand un client a autorisé le service sur sa page officielle et que le serveur Relay garde cette autorisation. Tant que ce n'est pas le cas, le statut reste « Non connecté » — aucun statut n'est inventé.</div>
+      <div class="note" style="border-top:1px solid var(--line)">Un connecteur passe à « Connecté » seulement quand un client a autorisé le service sur sa page officielle et que le serveur Relay garde cette autorisation.</div>
     </aside>
 
     <section class="card inbox" aria-label="Boîte de réception unifiée">
@@ -284,7 +283,7 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
         <div class="messages" id="messages">
           <div class="empty">
             <strong>Rien à afficher</strong>
-            <p>Relay ne montre que des messages réels provenant de vos comptes. Aucun fil inventé, aucun aperçu de démonstration.</p>
+            <p>Relay ne montre que des messages réels provenant de vos comptes connectés.</p>
           </div>
         </div>
         <div class="omega-box"><b>OMEGA AI en attente :</b> aucun résumé ni aucune suggestion ne peut être produit sans une vraie conversation connectée.</div>
@@ -354,7 +353,7 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
         </div>
       </div>
     </div>
-    <div class="note">État des serveurs au <b>2 décembre 2026</b> : le serveur principal et le serveur de secours Cloudflare sont surveillés en direct dans le panneau « Multi-connecteur » (à gauche) — la date et l'heure de la dernière vérification réussie y sont affichées et mises à jour à chaque contrôle. Aucun des 6 services n'est branché à Relay à cette date : la prochaine étape bloquante reste la création du serveur Relay sécurisé qui gardera les autorisations.</div>
+    <div class="note">Le serveur principal et le serveur de secours Cloudflare sont surveillés en direct dans le panneau « Multi-connecteur » (à gauche) — la date et l'heure de la dernière vérification réussie y sont affichées et mises à jour à chaque contrôle. Aucun des 6 services n'est encore branché à Relay : la prochaine étape reste la création du serveur Relay sécurisé qui gardera les autorisations.</div>
   </section>
 
   <section class="card client" aria-label="Préparation pour les clients réels">
@@ -393,7 +392,7 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
         <ul>
           <li><span class="cross">✕</span><span>Le serveur Relay sécurisé qui gardera les autorisations (jetons OAuth) — une page statique ne peut pas les recevoir ni les protéger.</span></li>
           <li><span class="cross">✕</span><span>Les approbations de chaque plateforme : Meta pour WhatsApp / Messenger / Instagram, Google et Microsoft pour les courriels, Telegram et les fournisseurs SMS.</span></li>
-          <li><span class="cross">✕</span><span>Les comptes clients eux-mêmes : tant qu'aucun client n'est inscrit et branché, cette boîte reste vide — c'est l'état réel, pas une démonstration.</span></li>
+          <li><span class="cross">✕</span><span>Les comptes clients eux-mêmes : tant qu'aucun client n'est inscrit et branché, cette boîte reste vide.</span></li>
         </ul>
       </div>
     </div>
@@ -412,7 +411,7 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
         <h3>Aujourd'hui : rien n'est collecté</h3>
         <ul>
           <li><span class="tick">✓</span><span>Aucun compte connecté, aucun message reçu, lu ou conservé par Relay : cette page ne contient aucune de vos conversations.</span></li>
-          <li><span class="tick">✓</span><span>Les boutons « Ouvrir le site officiel » de WhatsApp, Messenger, Instagram et Telegram ouvrent le site du service dans un nouvel onglet — ils ne connectent rien à Relay. La connexion se fait là-bas, entre vous et le service — Relay ne voit ni votre mot de passe, ni votre code de connexion, ni le contenu de vos fils. Courriel et SMS n'ont aucun bouton : ils sont marqués « À brancher — serveur requis ».</span></li>
+          <li><span class="tick">✓</span><span>Les boutons « Ouvrir le site officiel » ouvrent le site du service dans un nouvel onglet — ils ne connectent rien à Relay. La connexion se fait là-bas, entre vous et le service : Relay ne voit ni votre mot de passe, ni votre code de connexion, ni le contenu de vos fils.</span></li>
           <li><span class="tick">✓</span><span>Aucun import automatique : ouvrir WhatsApp Web, Messenger, Instagram ou Telegram Web ne transfère rien vers Relay.</span></li>
         </ul>
       </div>
@@ -505,7 +504,7 @@ var SERVERS = [
   {key:"principal", label:"Principal", url:"https://fame-server.thastevefame.workers.dev"},
   {key:"secours", label:"Secours", url:"https://fame-server-backup.thastevefame.workers.dev"}
 ];
-var activeServer = null; // serveur qui a répondu en dernier — tous les appels passent par lui
+var activeServer = null; // serveur qui a répondu en dernier à la vérification de santé
 var HEALTH_CACHE_MS = 5*60*1000;
 var healthCache = null; // {server:object|null, at:number} — dernier résultat connu, gardé en mémoire 5 minutes
 function pingServer(srv){
@@ -514,21 +513,6 @@ function pingServer(srv){
   return fetch(srv.url+"/api/health", ctrl?{signal:ctrl.signal}:{})
     .then(function(r){ if(timer) clearTimeout(timer); if(!r.ok) throw new Error("http "+r.status); return srv; })
     .catch(function(){ if(timer) clearTimeout(timer); throw new Error("down"); });
-}
-// Multi-connecteur : essaie le serveur principal, puis le serveur de secours si le principal ne répond pas.
-function fetchServer(path, opts){
-  function attempt(i){
-    if(i>=SERVERS.length) return Promise.reject(new Error("all servers down"));
-    var srv=SERVERS[i];
-    var ctrl=("AbortController" in window)?new AbortController():null;
-    var timer=ctrl?setTimeout(function(){ctrl.abort();},8000):null;
-    var o={}; if(opts){ for(var k in opts) o[k]=opts[k]; }
-    if(ctrl) o.signal=ctrl.signal;
-    return fetch(srv.url+path, o)
-      .then(function(r){ if(timer) clearTimeout(timer); if(!r.ok) throw new Error("http "+r.status); activeServer=srv; return r; })
-      .catch(function(e){ if(timer) clearTimeout(timer); if(i+1<SERVERS.length) return attempt(i+1); throw e; });
-  }
-  return attempt(0);
 }
 function applyHealth(server){
   var txt=document.getElementById("server-status-text");
