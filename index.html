@@ -126,6 +126,27 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
 .mc-row .pill{font-size:10px}
 .srv-line{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);margin-top:4px;word-break:break-all}
 .srv-line .tag{font-weight:700;color:var(--ink);flex-shrink:0}
+.lab{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:900px){.lab{grid-template-columns:1fr}}
+.lab .card{padding:16px}
+.lab h2{font-size:16px;margin-bottom:4px}
+.lab p.sub{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.lab textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical;min-height:110px}
+.lab-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.lab-actions .saved-at{font-size:12px;color:var(--muted)}
+.oracle-out{margin-top:12px;display:none}
+.oracle-out.show{display:block}
+.oracle-out .ob{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);font-size:13px;margin-bottom:10px;white-space:pre-wrap;word-break:break-word}
+.oracle-out .ob b{display:block;margin-bottom:4px;font-size:13px}
+.links-list{display:grid}
+.link-row{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.link-row:last-child{border-bottom:0}
+.link-row .dot{width:38px;height:38px}
+.link-row .lr-main{flex:1;min-width:220px}
+.link-row .lr-main b{display:block;font-size:14px}
+.link-row .lr-main span{font-size:13px;color:var(--muted);display:block}
+.link-row .lr-main .next{color:var(--ink)}
+.link-row .lr-main .next b{display:inline;font-size:13px}
 </style>
 </head>
 <body>
@@ -174,6 +195,39 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
     </div>
   </div>
 
+  <div class="lab">
+    <section class="card" aria-label="Essayer ORACLE dès maintenant">
+      <h2>Essayez ORACLE dès maintenant — sans compte</h2>
+      <p class="sub">Collez un message que vous avez reçu (de n'importe quel service) : ORACLE le résume et prépare un brouillon de réponse, ici même. Le traitement se fait dans votre navigateur — le texte collé n'est ni envoyé ni conservé, et rien n'est transmis à un service.</p>
+      <label for="lab-input" style="font-size:13px;font-weight:600">Message à traiter</label>
+      <textarea id="lab-input" rows="5" placeholder="Collez ici le message reçu…" aria-label="Message à traiter"></textarea>
+      <div class="lab-actions">
+        <button class="btn primary" type="button" id="lab-run">✦ Résumer + brouillon ORACLE</button>
+        <button class="btn" type="button" id="lab-clear">Effacer</button>
+      </div>
+      <div class="oracle-out" id="lab-out" role="status" aria-live="polite">
+        <div class="ob"><b>Résumé</b><span id="lab-summary"></span></div>
+        <div class="ob"><b>Brouillon de réponse (à relire avant tout envoi)</b><span id="lab-draft"></span></div>
+        <div class="lab-actions" style="margin-top:0">
+          <button class="btn small" type="button" id="lab-copy">Copier le brouillon</button>
+          <span class="saved-at">Brouillon généré localement — il n'est envoyé nulle part.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Mes notes">
+      <h2>Mes notes</h2>
+      <p class="sub">Vos notes personnelles pour Relay. Elles sont gardées dans ce navigateur seulement (sauvegarde locale) — elles ne partent sur aucun serveur et ne sont liées à aucun compte.</p>
+      <label for="notes-input" style="font-size:13px;font-weight:600">Note</label>
+      <textarea id="notes-input" rows="5" placeholder="Écrivez votre note ici…" aria-label="Vos notes"></textarea>
+      <div class="lab-actions">
+        <button class="btn primary" type="button" id="notes-save">Enregistrer la note</button>
+        <button class="btn" type="button" id="notes-clear">Effacer</button>
+        <span class="saved-at" id="notes-saved-at">Aucune note enregistrée.</span>
+      </div>
+    </section>
+  </div>
+
   <div class="layout">
     <aside class="card" aria-label="Applications à connecter">
       <div class="card-h"><div><h2>Applications du client</h2><p>« Ouvrir le site officiel » ouvre le site du service dans un nouvel onglet — il ne connecte rien à Relay et n'importe aucun message. Courriel et SMS n'ont pas de bouton : ils sont « à brancher », côté serveur.</p></div><span class="pill off">0 connecté</span></div>
@@ -195,6 +249,7 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
           <span class="srv-line"><span class="tag">Secours</span><span>https://fame-server-backup.thastevefame.workers.dev</span></span>
           <span id="server-status-text">Vérification de la santé des serveurs en cours…</span>
           <span class="srv-line"><span class="tag">Serveur utilisé</span><span id="server-active">—</span></span>
+          <span class="srv-line"><span class="tag">Dernière vérification</span><span id="server-checked-at">État connu au 2 décembre 2026 — nouvelle vérification en cours…</span></span>
         </div>
         <span class="pill" id="server-pill">Vérification…</span>
       </div>
@@ -240,6 +295,67 @@ footer{margin-top:18px;color:var(--muted);font-size:13px;display:flex;flex-wrap:
       </div>
     </section>
   </div>
+
+  <section class="card client" aria-label="Liens officiels des 6 services">
+    <div class="card-h">
+      <div>
+        <h2>Liens officiels des 6 services</h2>
+        <p>Ces liens sont écrits dans la page (visibles même sans JavaScript). Ils ouvrent le site officiel de chaque service dans un nouvel onglet — ils ne connectent rien à Relay. Pour chaque service : la prochaine étape exacte à faire là-bas.</p>
+      </div>
+      <span class="pill">6 liens officiels</span>
+    </div>
+    <div class="links-list">
+      <div class="link-row">
+        <div class="dot" style="background:#128c4b">WA</div>
+        <div class="lr-main">
+          <b>WhatsApp</b>
+          <span><a href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer">web.whatsapp.com — WhatsApp Web (site officiel)</a></span>
+          <span class="next"><b>Prochaine étape exacte :</b> ouvrez WhatsApp Web et balayez le code QR avec votre téléphone pour vous connecter à votre compte. Ensuite, pour Relay : créez un compte WhatsApp Business et demandez l'accès à la Cloud API dans Meta for Developers — c'est cette approbation que le serveur Relay attend.</span>
+        </div>
+      </div>
+      <div class="link-row">
+        <div class="dot" style="background:#006aff">ME</div>
+        <div class="lr-main">
+          <b>Messenger</b>
+          <span><a href="https://www.messenger.com/" target="_blank" rel="noopener noreferrer">messenger.com — Messenger (site officiel)</a></span>
+          <span class="next"><b>Prochaine étape exacte :</b> connectez-vous à Messenger avec votre compte Facebook. Ensuite, pour Relay : créez une application dans Meta for Developers et demandez l'autorisation Messenger pour votre Page Facebook — Relay ne pourra lire vos fils qu'après cette approbation.</span>
+        </div>
+      </div>
+      <div class="link-row">
+        <div class="dot" style="background:#c13584">IG</div>
+        <div class="lr-main">
+          <b>Instagram</b>
+          <span><a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">instagram.com — Instagram (site officiel)</a></span>
+          <span class="next"><b>Prochaine étape exacte :</b> connectez-vous à Instagram, passez votre compte en compte professionnel (Paramètres → Type de compte) et reliez-le à une Page Facebook. Ensuite, pour Relay : l'accès passera par l'API Meta, avec votre autorisation sur la page officielle.</span>
+        </div>
+      </div>
+      <div class="link-row">
+        <div class="dot" style="background:#1d8ac2">TG</div>
+        <div class="lr-main">
+          <b>Telegram</b>
+          <span><a href="https://web.telegram.org/" target="_blank" rel="noopener noreferrer">web.telegram.org — Telegram Web (site officiel)</a></span>
+          <span class="next"><b>Prochaine étape exacte :</b> connectez-vous à Telegram Web avec votre numéro. Ensuite, pour Relay : ouvrez une conversation avec @BotFather dans Telegram, créez votre bot avec /newbot et gardez son jeton — il sera déposé côté serveur Relay, jamais dans cette page.</span>
+        </div>
+      </div>
+      <div class="link-row">
+        <div class="dot" style="background:#7a6a53">@</div>
+        <div class="lr-main">
+          <b>Courriel</b>
+          <span><a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer">mail.google.com — Gmail (site officiel Google)</a> · <a href="https://outlook.live.com/" target="_blank" rel="noopener noreferrer">outlook.live.com — Outlook (site officiel Microsoft)</a></span>
+          <span class="next"><b>Prochaine étape exacte :</b> connectez-vous à Gmail ou à Outlook avec votre compte. Ensuite, pour Relay : l'autorisation se donnera par la connexion OAuth officielle de Google ou de Microsoft, depuis le serveur Relay — jamais en donnant votre mot de passe ici.</span>
+        </div>
+      </div>
+      <div class="link-row">
+        <div class="dot" style="background:#5b7a3a">SMS</div>
+        <div class="lr-main">
+          <b>SMS</b>
+          <span><a href="https://messages.google.com/web" target="_blank" rel="noopener noreferrer">messages.google.com/web — Google Messages pour le Web (site officiel Google)</a></span>
+          <span class="next"><b>Prochaine étape exacte :</b> ouvrez Google Messages pour le Web et reliez votre téléphone Android en balayant le code QR. Ensuite, pour Relay : l'accès SMS passera par votre opérateur mobile ou un fournisseur agréé, avec votre numéro vérifié — côté serveur seulement.</span>
+        </div>
+      </div>
+    </div>
+    <div class="note">État des serveurs au <b>2 décembre 2026</b> : le serveur principal et le serveur de secours Cloudflare sont surveillés en direct dans le panneau « Multi-connecteur » (à gauche) — la date et l'heure de la dernière vérification réussie y sont affichées et mises à jour à chaque contrôle. Aucun des 6 services n'est branché à Relay à cette date : la prochaine étape bloquante reste la création du serveur Relay sécurisé qui gardera les autorisations.</div>
+  </section>
 
   <section class="card client" aria-label="Préparation pour les clients réels">
     <div class="card-h">
@@ -344,16 +460,17 @@ var CONNECTIONS = [
   {id:"sms", desc:"Textos de votre téléphone"}
 ];
 function toast(msg){ var t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(function(){t.classList.remove("show");},3600); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(ch){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]; }); }
 function renderConnections(){
   var el=document.getElementById("conn-list"); el.innerHTML="";
   CONNECTIONS.forEach(function(c){
     var p=PLATFORMS[c.id];
     var row=document.createElement("div"); row.className="conn";
-    row.innerHTML='<div class="dot" style="background:'+p.color+'">'+p.short+'</div><div class="conn-info"><b>'+p.label+'</b><span>'+c.desc+'</span><span>État : non connecté</span>'+(p.url?'<span>Ouvre le site officiel du service — ne connecte rien à Relay, aucun import automatique</span>':'<span>Pas de page de connexion à ouvrir — branchement côté serveur requis</span>')+'</div>';
+    row.innerHTML='<div class="dot" style="background:'+esc(p.color)+'">'+esc(p.short)+'</div><div class="conn-info"><b>'+esc(p.label)+'</b><span>'+esc(c.desc)+'</span><span>État : non connecté</span>'+(p.url?'<span>Ouvre le site officiel du service — ne connecte rien à Relay, aucun import automatique</span>':'<span>Pas de page de connexion à ouvrir — branchement côté serveur requis</span>')+'</div>';
     function showDetail(){
       var d=document.getElementById("conn-detail");
-      var manual=p.url?("<b>"+p.label+" — le bouton ouvre le site officiel, il ne connecte rien à Relay</b>Le bouton « Ouvrir le site officiel » ouvre "+p.page+", le site officiel du service, dans un nouvel onglet : vous vous y connectez vous-même, avec votre propre compte. Relay ne reçoit ni votre mot de passe ni vos messages par ce bouton — rien n'est importé automatiquement.<br><br>"):("<b>"+p.label+" — à brancher, serveur requis</b>Il n'y a pas de bouton « Ouvrir le site officiel » pour ce service : aucun lien officiel à ouvrir depuis cette page. Le branchement se fera côté serveur Relay, quand il existera.<br><br>");
-      d.innerHTML=manual+"<b>"+p.label+" — ce qu'exigera le branchement dans Relay</b>"+p.need+"<br><br>Cette page statique ne peut pas recevoir ni garder cette autorisation : il faut le serveur Relay sécurisé (étape 1, à gauche). Aucune connexion n'a été simulée et aucun message n'a été importé.";
+      var manual=p.url?("<b>"+esc(p.label)+" — le bouton ouvre le site officiel, il ne connecte rien à Relay</b>Le bouton « Ouvrir le site officiel » ouvre "+esc(p.page)+", le site officiel du service, dans un nouvel onglet : vous vous y connectez vous-même, avec votre propre compte. Relay ne reçoit ni votre mot de passe ni vos messages par ce bouton — rien n'est importé automatiquement.<br><br>"):("<b>"+esc(p.label)+" — à brancher, serveur requis</b>Il n'y a pas de bouton « Ouvrir le site officiel » pour ce service : aucun lien officiel à ouvrir depuis cette page. Le branchement se fera côté serveur Relay, quand il existera.<br><br>");
+      d.innerHTML=manual+"<b>"+esc(p.label)+" — ce qu'exigera le branchement dans Relay</b>"+esc(p.need)+"<br><br>Cette page statique ne peut pas recevoir ni garder cette autorisation : il faut le serveur Relay sécurisé (étape 1, à gauche). Aucune connexion n'a été simulée et aucun message n'a été importé.";
       d.classList.add("show");
       d.scrollIntoView({block:"nearest", behavior:"smooth"});
     }
@@ -417,6 +534,8 @@ function applyHealth(server){
   var txt=document.getElementById("server-status-text");
   var pill=document.getElementById("server-pill");
   var act=document.getElementById("server-active");
+  var chk=document.getElementById("server-checked-at");
+  if(chk){ try{ chk.textContent=new Date().toLocaleString("fr-CA",{dateStyle:"long", timeStyle:"short"})+" — "+(server?("le serveur "+server.label.toLowerCase()+" a répondu"):"aucun serveur n'a répondu"); }catch(e){ chk.textContent=new Date().toString(); } }
   if(!txt||!pill) return;
   if(server){
     txt.textContent="Santé vérifiée : le serveur "+server.label.toLowerCase()+" répond. Les appels passent par lui"+(server.key==="secours"?" (le principal n'a pas répondu, bascule automatique sur le secours)":"")+". Cela ne connecte aucun compte à Relay — la boîte reste vide tant qu'aucun service n'est branché.";
@@ -450,10 +569,82 @@ function renderConnectors(){
   CONNECTIONS.forEach(function(c){
     var p=PLATFORMS[c.id];
     var row=document.createElement("div"); row.className="mc-row";
-    row.innerHTML='<span class="mc-dot" aria-hidden="true"></span><b>'+p.label+'</b><span class="pill off">Non connecté</span>';
+    row.innerHTML='<span class="mc-dot" aria-hidden="true"></span><b>'+esc(p.label)+'</b><span class="pill off">Non connecté</span>';
     el.appendChild(row);
   });
 }
+// ——— Parcours testable ORACLE : coller un message → résumé + brouillon (100 % local) ———
+function oracleSummarize(text){
+  var clean=text.replace(/\s+/g," ").trim();
+  var sentences=clean.split(/(?<=[.!?…])\s+/).filter(function(s){return s.trim().length>0;});
+  if(!sentences.length) sentences=[clean];
+  var words=clean.split(" ").filter(Boolean).length;
+  var questions=sentences.filter(function(s){return /\?\s*$/.test(s.trim());});
+  var key=sentences.slice(0,2).join(" ");
+  var sum="Message de "+words+" mot"+(words>1?"s":"")+". Point principal : "+key;
+  if(questions.length) sum+="\nQuestion"+(questions.length>1?"s":"")+" à répondre : "+questions.join(" ");
+  var urgent=/urgent|aujourd|dès que|rapidement|échéance|deadline/i.test(clean);
+  if(urgent) sum+="\nTon : le message semble demander une réponse rapide.";
+  return {summary:sum, questions:questions, first:sentences[0]};
+}
+function oracleDraft(text, info){
+  var d="Bonjour,\n\nMerci pour votre message. ";
+  if(info.questions.length){
+    d+="Vous me demandez : « "+info.questions[0].replace(/\s+/g," ").trim()+" » — je vérifie ce point et je vous reviens avec la réponse complète. ";
+  }else{
+    d+="J'ai bien reçu l'essentiel : « "+(info.first.length>140?info.first.slice(0,140)+"…":info.first)+" » ";
+  }
+  d+="\n\nSi un élément manque de mon côté, dites-le-moi et je le règle aussitôt.\n\nMerci, et à très bientôt.";
+  return d;
+}
+(function(){
+  var run=document.getElementById("lab-run"); if(!run) return;
+  var input=document.getElementById("lab-input"), out=document.getElementById("lab-out");
+  var sumEl=document.getElementById("lab-summary"), draftEl=document.getElementById("lab-draft");
+  run.addEventListener("click", function(){
+    var text=input.value.trim();
+    if(!text){ toast("Collez d'abord un message dans le champ, puis relancez ORACLE."); input.focus(); return; }
+    var info=oracleSummarize(text);
+    sumEl.textContent=info.summary;
+    draftEl.textContent=oracleDraft(text, info);
+    out.classList.add("show");
+    out.scrollIntoView({block:"nearest", behavior:"smooth"});
+  });
+  document.getElementById("lab-clear").addEventListener("click", function(){
+    input.value=""; out.classList.remove("show"); input.focus();
+  });
+  document.getElementById("lab-copy").addEventListener("click", function(){
+    var t=draftEl.textContent;
+    function done(){ toast("Brouillon copié — collez-le dans le service d'origine pour l'envoyer."); }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done, function(){ toast("Copie impossible dans ce navigateur — sélectionnez le brouillon à la main."); }); }
+    else{ toast("Copie automatique indisponible — sélectionnez le brouillon à la main."); }
+  });
+})();
+// ——— Bloc notes : saisie + sauvegarde locale (ce navigateur seulement) ———
+(function(){
+  var ta=document.getElementById("notes-input"); if(!ta) return;
+  var at=document.getElementById("notes-saved-at");
+  var KEY="relay-notes-v1";
+  function fmt(ts){ try{ return new Date(ts).toLocaleString("fr-CA",{dateStyle:"long", timeStyle:"short"}); }catch(e){ return ""; } }
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw){ var saved=JSON.parse(raw); if(saved && typeof saved.text==="string"){ ta.value=saved.text; if(saved.at) at.textContent="Dernière sauvegarde locale : "+fmt(saved.at)+"."; } }
+  }catch(e){}
+  document.getElementById("notes-save").addEventListener("click", function(){
+    try{
+      var now=Date.now();
+      localStorage.setItem(KEY, JSON.stringify({text:ta.value, at:now}));
+      at.textContent="Dernière sauvegarde locale : "+fmt(now)+".";
+      toast("Note enregistrée — dans ce navigateur seulement.");
+    }catch(e){ toast("Sauvegarde locale impossible dans ce navigateur."); }
+  });
+  document.getElementById("notes-clear").addEventListener("click", function(){
+    ta.value="";
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    at.textContent="Aucune note enregistrée.";
+    toast("Note effacée.");
+  });
+})();
 renderConnections(); renderFilters(); renderConnectors(); checkServerHealth();
 setInterval(function(){ if(!document.hidden){ checkServerHealth(); } }, 60000);
 document.addEventListener("visibilitychange", function(){ if(!document.hidden){ checkServerHealth(); } });
