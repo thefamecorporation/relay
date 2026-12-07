@@ -84,6 +84,8 @@
   "use strict";
   var SERVER = "https://fame-server.thastevefame.workers.dev";
   var APP = "relay";
+  /* Appareil de confiance de Steve (owner) — voir assets/fame-trusted-device.js. */
+  function trusted() { return window.FameTrustedDevice || null; }
   var SESSION_KEEP_MS = 3600000; // 1 heure après le dernier travail
   var LS_LAST_ACTIVITY = "relay-last-activity"; // horodatage (ms) — jamais un jeton
   var LS_HAD_SESSION = "relay-had-session"; // "1" si une session a déjà été ouverte ici
@@ -162,32 +164,8 @@
     lastActivityWrite = now;
     lsSet(LS_LAST_ACTIVITY, String(now));
   }
-
-  /* ---- appareil de confiance owner (FameOwnerDevice, Steve 2026-12-07) ----
-     Sur l'appareil de confiance enregistre (hash SHA-256 seulement, jamais
-     un identifiant en clair — IMEI / numero de serie illisibles par un
-     navigateur web), la session owner ne subit plus la deconnexion auto
-     1 h ni le refus « 2e connexion ». Les autres utilisateurs gardent
-     les regles inchangees. Le role reste decide par le serveur. */
-  var ownerTrustedSession = false; // role owner verifie + appareil de confiance, cette session
-  function ownerDeviceTrusted() {
-    try { return !!(window.FameOwnerDevice && window.FameOwnerDevice.isOwnerDevice()); } catch (e) { return false; }
-  }
-  /* Appelee par verify() quand le serveur a confirme le role : enregistre
-     l'appareil a la 1re connexion owner, puis met a jour le statut. */
-  function refreshOwnerTrust(role) {
-    try {
-      var od = window.FameOwnerDevice;
-      if (!od) { ownerTrustedSession = false; return; }
-      od.setOwnerSession(role === "owner");
-      if (role === "owner") od.maybeEnroll();
-      ownerTrustedSession = (role === "owner" && od.isTrustedDevice());
-    } catch (e) { ownerTrustedSession = false; }
-  }
-
   function sessionKeptExpired() {
-    /* Appareil de confiance owner : jamais de deconnexion auto 1 h. */
-    if (ownerDeviceTrusted()) return false;
+    if (window.FameTrustedDevice && FameTrustedDevice.isOwnerTrusted()) return false; // appareil de confiance de Steve : pas de déconnexion après 1 h
     var last = readLastActivity();
     return last > 0 && (Date.now() - last) > SESSION_KEEP_MS;
   }
@@ -394,9 +372,8 @@
       .then(function (res) {
         verifiedOnce = true;
         if (res.ok && res.data && typeof res.data.role === "string") {
-          refreshOwnerTrust(res.data.role);
-          // Une seule connexion par compte : la 2e est REFUSÉE (sauf appareil de confiance owner).
-          if (!ownerTrustedSession && !acquireLock(email)) {
+          // Une seule connexion par compte : la 2e est REFUSÉE.
+          if (!acquireLock(email)) {
             conflictEmail = normEmail(email);
             var p2 = pinApi();
             if (p2 && typeof p2.logout === "function") { try { p2.logout(); } catch (e) {} }
@@ -404,10 +381,12 @@
             return "already-connected";
           }
           currentEmail = normEmail(email);
+          var td = trusted(); if (td) td.noteVerified(email, res.data.role);
           unlock();
           return "open";
         }
         if (res.status === 401 || res.status === 404) {
+          var td = trusted(); if (td) { td.clearMirror(); td.noteLocked(); } 
           if (conflictEmail && otherTabHolds(conflictEmail)) { lock("already-connected"); return "already-connected"; }
           lock(hadSession() ? "session-expired" : "session-invalid");
           return "session-invalid";
@@ -440,6 +419,9 @@
     if (pin.isLoggedIn()) {
       currentEmail = (pin.getEmail && pin.getEmail()) || "";
       if (sessionKeptExpired()) { autoLogout(); return; }
+      // Appareil de confiance de Steve : vérification automatique à l'ouverture, sans boîte manuelle.
+      var td = trusted();
+      if (td && td.isTrustedDevice()) { verify(true); return; }
       // Boîte MANUELLE : aucune vérification / déverrouillage automatique —
       // l'utilisateur clique sur « Se reconnecter ».
       lock("confirm");
@@ -467,6 +449,7 @@
   }
 
   function start() {
+    var td = trusted(); if (td) td.init({ app: APP }); // appareil de confiance : enregistrement + restauration du miroir de session
     // Aucun état « Passer » ne survit : le drapeau de skip FamePin est effacé.
     try { window.sessionStorage.removeItem(SKIP_KEY); } catch (e) {}
     buildOverlay(); applyLabels("login");
@@ -482,6 +465,8 @@
     }, 500);
     document.addEventListener("fame-pin:login", function () { setTimeout(function () { verify(true); }, 300); });
     document.addEventListener("fame-pin:logout", function () {
+      var td = trusted();
+      if (td && td.handleLogoutEvent()) { setTimeout(function () { verify(true); }, 400); return; } // appareil de confiance : la déconnexion est annulée, on revérifie
       // Déconnexion manuelle : on repart de zéro. Déconnexion auto 1 h :
       // on garde le marqueur « avait une session » pour afficher la boîte
       // de reconnexion manuelle (idleAt frais).
@@ -500,6 +485,7 @@
       if (!verifiedOnce) return;
       if (locked && (reconnectMode || conflictMode || confirmMode)) return; // boîte manuelle : on attend le clic
       if (!locked && sessionKeptExpired()) { autoLogout(); return; }
+      if (window.FameTrustedDevice) FameTrustedDevice.maybeRefresh(); // appareil de confiance : rafraîchissement anticipé (404 tant que le backend ne l'offre pas)
       verify(false);
     }, 60000);
     // Battement de cœur du verrou une-seule-connexion + reprise si cédé.
