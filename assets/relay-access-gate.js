@@ -34,6 +34,29 @@
  *    garantie entre appareils / navigateurs exige un registre de sessions
  *    côté serveur (travail backend, Kit1).
  *
+ * 6. BOÎTE MANUELLE (Steve, 2026-12-07) : la boîte peut s'ouvrir à
+ *    l'ouverture, mais la CONNEXION elle-même ne se fait JAMAIS sans
+ *    clic de l'utilisateur : même avec une session locale valable, le
+ *    gate n'appelle pas /api/pin/status pour déverrouiller tout seul —
+ *    il affiche la boîte « Reconnectez-vous » et attend le clic sur
+ *    « Se reconnecter » (ou la connexion via le formulaire). Pas de
+ *    connexion automatique silencieuse, pas de reprise silencieuse.
+ *    Mot de passe oublié : aucune route d'oubli de mot de passe
+ *    n'existe côté serveur — seule la réinitialisation des PIN par
+ *    l'administrateur existe (bouton « PIN oubliés ? » de la section,
+ *    présent dans la boîte). Fermer la boîte la rouvre avec
+ *    « Connexion requise » ; l'accès reste bloqué tant qu'on n'est
+ *    pas connecté.
+ * 7. COULEUR (Steve, 2026-12-07) : la boîte est IDENTIQUE sur les
+ *    6 applications — même mise en page, mêmes options, aucun skip,
+ *    même comportement — seule la couleur change, selon la couleur
+ *    propre de chaque application. Relay : sarcelle (teal) #0c6b5a
+ *    (boutons principaux, bordure de la boîte, texte de statut).
+ *    Rien d'autre ne change : ni texte, ni option, ni taille.
+ *    La section FamePin montée dans la boîte garde son habillage
+ *    partagé (identique sur les 6 applications) ; seule la coque du
+ *    gate porte la couleur de Relay.
+ *
  * LIMITES HONNÊTES (à lire avant de croire que tout est verrouillé) :
  * - Sessions serveur 15 min, jetons en sessionStorage (voir assets/fame-pin.js) :
  *   fermer l'onglet efface le jeton, donc la reconnexion complète reste
@@ -72,7 +95,7 @@
   var TAB_ID = "tab-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
   var lastActivityWrite = 0;
   var locked = true, verifiedOnce = false, overlay = null, pinSection = null, pinPlaceholder = null;
-  var reconnectMode = false, conflictMode = false;
+  var reconnectMode = false, conflictMode = false, confirmMode = false;
   var currentEmail = "";
   var conflictEmail = "";
   var idleAt = 0; // horodatage de la déconnexion auto après 1 h sans utilisation
@@ -90,6 +113,9 @@
       sessionExpired: "Votre session a expiré après 1 heure sans activité (ou n'est plus valable côté serveur). Reconnectez-vous ci-dessous.",
       idleExpired: "Déconnexion automatique après 1 heure sans utilisation. Reconnectez-vous pour reprendre.",
       reconnect: "Se reconnecter",
+      confirmTitle: "Reconnectez-vous — Relay",
+      confirmLede: "Vous avez une session Relay sur cet appareil. Cliquez sur « Se reconnecter » pour confirmer votre connexion : aucune connexion automatique n'est faite, c'est vous qui cliquez.",
+      confirmStatus: "Cliquez sur « Se reconnecter » pour confirmer votre session.",
       conflictTitle: "Compte déjà connecté — Relay",
       conflictLede: "Ce compte est déjà connecté sur Relay (autre onglet, autre appareil ou autre navigateur). Une seule connexion par compte est autorisée sur cette application.",
       alreadyConnected: "Ce compte est déjà connecté sur cette application. Fermez l'autre session, puis cliquez sur « Revérifier ma connexion »."
@@ -107,6 +133,9 @@
       sessionExpired: "Your session expired after 1 hour without activity (or is no longer valid on the server). Please sign in below.",
       idleExpired: "Automatic sign-out after 1 hour without use. Please sign in again to resume.",
       reconnect: "Reconnect",
+      confirmTitle: "Reconnect — Relay",
+      confirmLede: "You have a Relay session on this device. Click “Reconnect” to confirm your sign-in: no automatic sign-in happens, you click.",
+      confirmStatus: "Click “Reconnect” to confirm your session.",
       conflictTitle: "Account already signed in — Relay",
       conflictLede: "This account is already signed in to Relay (another tab, device or browser). Only one sign-in per account is allowed on this application.",
       alreadyConnected: "This account is already signed in on this application. Close the other session, then click “Check my sign-in again”."
@@ -186,11 +215,13 @@
     s.textContent =
       "#relay-access-gate-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9995;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;box-sizing:border-box;overflow-y:auto}" +
       "#relay-access-gate-overlay[hidden]{display:none!important}" +
-      "#relay-access-gate-overlay .relay-gate-modal{background:#fff;color:#111;border:1px solid #111;border-radius:16px;max-width:420px;width:100%;padding:20px;box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
+      "#relay-access-gate-overlay .relay-gate-modal{background:#fff;color:#111;border:1px solid #0c6b5a;border-radius:16px;max-width:420px;width:100%;padding:20px;box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
       "#relay-access-gate-overlay .relay-gate-modal h3{margin:0 0 8px;font-size:1.1rem}" +
       "#relay-access-gate-overlay .relay-gate-lede{color:#444;font-size:.92rem;margin:0 0 12px}" +
-      "#relay-access-gate-overlay .relay-gate-status{color:#92400e;font-size:.92rem;margin:0 0 12px;min-height:1.2em}" +
+      "#relay-access-gate-overlay .relay-gate-status{color:#0c6b5a;font-size:.92rem;margin:0 0 12px;min-height:1.2em}" +
       "#relay-access-gate-overlay .relay-gate-status.error{color:#b3261e}" +
+      "#relay-access-gate-overlay .fame-login-bigbtn{border-color:#0c6b5a}" +
+      "#relay-access-gate-overlay .fame-login-bigbtn-primary{background:#0c6b5a;border-color:#0c6b5a;color:#fff}" +
       "#relay-access-gate-overlay #fame-pin{display:block!important;position:static!important;margin:0!important;max-width:none!important;width:100%!important}" +
       "#relay-access-gate-overlay #fame-pin-open-modal-btn{display:none!important}" +
       "body.relay-locked .wrap{pointer-events:none}" +
@@ -232,9 +263,14 @@
     var o = buildOverlay();
     reconnectMode = (mode === "reconnect");
     conflictMode = (mode === "conflict");
+    confirmMode = (mode === "confirm");
     if (reconnectMode) {
       o.querySelector("#relay-gate-title").textContent = t("reconnectTitle");
       o.querySelector(".relay-gate-lede").textContent = t("reconnectLede");
+      o.querySelector("#relay-gate-retry").textContent = t("reconnect");
+    } else if (confirmMode) {
+      o.querySelector("#relay-gate-title").textContent = t("confirmTitle");
+      o.querySelector(".relay-gate-lede").textContent = t("confirmLede");
       o.querySelector("#relay-gate-retry").textContent = t("reconnect");
     } else if (conflictMode) {
       o.querySelector("#relay-gate-title").textContent = t("conflictTitle");
@@ -263,7 +299,7 @@
   }
 
   function openLogin() {
-    buildOverlay(); applyLabels(reconnectMode ? "reconnect" : conflictMode ? "conflict" : "login"); mountPinSection();
+    buildOverlay(); applyLabels(confirmMode ? "confirm" : reconnectMode ? "reconnect" : conflictMode ? "conflict" : "login"); mountPinSection();
     overlay.hidden = false;
     var email = $("fame-pin-email") || $("fame-pin-email-new");
     if (email) setTimeout(function () { try { email.focus(); } catch (e) {} }, 100);
@@ -294,6 +330,9 @@
     } else if (reason === "idle-expired") {
       applyLabels("reconnect"); mountPinSection();
       setStatus(t("idleExpired"), true);
+    } else if (reason === "confirm") {
+      applyLabels("confirm"); mountPinSection();
+      setStatus(t("confirmStatus"), false);
     } else if (reason === "already-connected") {
       applyLabels("conflict"); mountPinSection();
       setStatus(t("alreadyConnected"), true);
@@ -375,7 +414,9 @@
     if (pin.isLoggedIn()) {
       currentEmail = (pin.getEmail && pin.getEmail()) || "";
       if (sessionKeptExpired()) { autoLogout(); return; }
-      verify(true);
+      // Boîte MANUELLE : aucune vérification / déverrouillage automatique —
+      // l'utilisateur clique sur « Se reconnecter ».
+      lock("confirm");
     } else if (hadSession()) {
       lock("session-expired");
     } else {
@@ -425,13 +466,13 @@
     });
     document.addEventListener("visibilitychange", function () {
       if (document.hidden || !verifiedOnce) return;
-      if (locked && (reconnectMode || conflictMode)) return; // boîte manuelle : on attend le clic
+      if (locked && (reconnectMode || conflictMode || confirmMode)) return; // boîte manuelle : on attend le clic
       if (!locked && sessionKeptExpired()) { autoLogout(); return; }
       verify(false);
     });
     setInterval(function () {
       if (!verifiedOnce) return;
-      if (locked && (reconnectMode || conflictMode)) return; // boîte manuelle : on attend le clic
+      if (locked && (reconnectMode || conflictMode || confirmMode)) return; // boîte manuelle : on attend le clic
       if (!locked && sessionKeptExpired()) { autoLogout(); return; }
       verify(false);
     }, 60000);
