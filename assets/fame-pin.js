@@ -1,5 +1,17 @@
 /* fame-pin.js — double vérification par PIN (2e facteur)
- * Module client partagé des 6 applications Fame Software + 4 portails + 5 portails artistes (v1.2.0).
+ * Module client partagé des 6 applications Fame Software + 4 portails + 5 portails artistes (v1.2.1).
+ *
+ * v1.2.1 (2026-12-07, comptes unifiés — tous les utilisateurs) :
+ * alignement sur la référence fame-pin.js v1.1.1 : la connexion et la
+ * création de compte (courriel + mot de passe) ne dépendent plus de la
+ * sonde PIN (/api/health) — setBusy() ne désactive plus « Créer mon
+ * compte » / « Se connecter » quand enabled === false ; seuls les
+ * boutons PIN restent conditionnés par la sonde. Un seul compte par
+ * utilisateur, mêmes identifiants et même double PIN partout : aucun
+ * identifiant par application, aucune clé de stockage locale différente
+ * par application, aucun chemin spécial par utilisateur ou par rôle.
+ * Ordre de la boîte (index.html) : connexion en haut, inscription en
+ * dessous — même ordre sur les 7 applications.
  *
  * v1.1.1 (2026-12-05, demande Steve 10:24 EST) : suppression du doublon
  * de vérification — la saisie des PIN 1 + PIN 2 ne se fait PLUS QUE dans
@@ -441,7 +453,21 @@
     }
   }
   function setBusy(busy) {
-    [els.createAccountBtn, els.loginBtn, els.setBtn, els.verifyBtn, els.resetBtn, els.elevateBtn].forEach(function (b) {
+    /* Correctif v1.2.1 (2026-12-07, comptes unifiés — tous les
+       utilisateurs) : la connexion et la création de compte (1er
+       facteur, courriel + mot de passe) ne dépendent JAMAIS de la
+       sonde PIN (2e facteur, /api/health pin_enabled) — alignement sur
+       la référence fame-pin.js v1.1.1. Avant, quand la sonde échouait
+       (enabled === false), « Créer mon compte » / « Se connecter » de
+       la section étaient désactivés et aucun compte ne pouvait se
+       connecter sur Relay. Seuls les boutons PIN restent désactivés
+       quand la sonde dit que les PIN ne sont pas activés côté serveur.
+       Aucun chemin spécial par utilisateur : la règle vaut pour tous
+       les comptes, owner comme clients. */
+    [els.createAccountBtn, els.loginBtn].forEach(function (b) {
+      if (b) b.disabled = !!busy;
+    });
+    [els.setBtn, els.verifyBtn, els.resetBtn, els.elevateBtn].forEach(function (b) {
       if (b) b.disabled = !!busy || enabled === false;
     });
     if (modalEls && modalEls.verifyBtn) modalEls.verifyBtn.disabled = !!busy || enabled === false || !!lockedUntil;
@@ -1690,7 +1716,7 @@
   }
 
   global.FamePin = {
-    version: "1.2.0",
+    version: "1.2.1",
     init: init,
     openPinBox: openModal,
     closePinBox: closeModal,
