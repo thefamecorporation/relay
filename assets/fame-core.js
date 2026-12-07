@@ -16,8 +16,18 @@
  * Le gate ne s'installe qu'une seule fois ; le script injecté est du
  * même domaine (CSP script-src 'self' respectée), sans secret.
  */
+/* Appareil de confiance owner (Steve 2026-12-07) : fame-owner-device.js
+ * est injecte AVANT le gate, pour que le gate puisse l'utiliser des sa
+ * premiere verification. Meme domaine, sans secret. */
 (function () {
   "use strict";
+  if (!document.querySelector('script[src$="fame-owner-device.js"]')) {
+    var o = document.createElement("script");
+    o.src = "assets/fame-owner-device.js";
+    o.setAttribute("data-app", "relay");
+    o.defer = true;
+    (document.head || document.documentElement).appendChild(o);
+  }
   if (document.querySelector('script[src$="relay-access-gate.js"]')) return;
   var s = document.createElement("script");
   s.src = "assets/relay-access-gate.js";
