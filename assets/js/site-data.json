@@ -1,0 +1,33 @@
+{
+  "id": "relay",
+  "name": "Relay",
+  "category": "application",
+  "url": "https://thefamecorporation.github.io/relay/",
+  "tagline": {
+    "fr": "Relay — Tous vos messages, au même endroit.",
+    "en": "Relay — All your messages, in one place."
+  },
+  "status": "en ligne",
+  "updatedAt": "2026-12-08T02:40:02Z",
+  "source": "Page en ligne vérifiée 8 déc. 2026 ; prix vérifiés déc. 2026",
+  "prices": [
+    {
+      "label": "Solo",
+      "price": "4,99 $/mois"
+    },
+    {
+      "label": "Pro",
+      "price": "9,99 $/mois"
+    },
+    {
+      "label": "Team",
+      "price": "19,50 $/mois"
+    }
+  ],
+  "releases": [],
+  "counts": {},
+  "links": {},
+  "generatedAt": "2026-12-08T03:15:00-05:00",
+  "dataPath": "assets/js/site-data.json",
+  "repo": "thefamecorporation/relay"
+}
