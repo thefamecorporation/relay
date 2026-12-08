@@ -3,6 +3,18 @@
  * adapté à Relay : verrouille TOUTE l'application (boîte de réception, labo ALPHA,
  * notes, connecteurs, navigation), pas seulement le chat.
  *
+ * BOÎTE COMPACTE STYLE ZETA (Steve, 2026-12-07 — maquette « Bunkers OS Zeta
+ * Secure Login ») : fond noir, bordure fine couleur accent, COINS COUPÉS en
+ * biseau (clip-path, aucun coin arrondi), modale 340 px max, en-tête court
+ * (bouclier Fame Software + RELAY + « Connexion requise »), champs sombres
+ * avec icônes (personne / cadenas + œil), double PIN côte à côte,
+ * case « Rester connecté », gros bouton pleine largeur, inscription repliée
+ * par défaut sous « Créer un compte », petits liens de pied de boîte et
+ * ligne de sécurité en bas. Même structure sur les 7 applications, seule
+ * la couleur change. Relay : sarcelle #0c6b5a (accent) ; #2dd4bf pour les
+ * petits textes d'accent sur fond noir (lisibilité). Le rouge de la
+ * maquette Zeta est l'accent de Zeta, pas celui de Relay.
+ *
  * Règles appliquées :
  * 1. CONNEXION OBLIGATOIRE : la boîte de connexion s'ouvre AUTOMATIQUEMENT à
  *    l'ouverture quand l'utilisateur n'est pas connecté / compte non vérifié.
@@ -23,6 +35,11 @@
  *    reste active sans limite ; après 1 heure SANS activité, déconnexion
  *    automatique et boîte de reconnexion manuelle à la prochaine ouverture /
  *    activité. Horodatage de dernière activité seulement (jamais un jeton).
+ *    La case « Rester connecté » ne change RIEN à cette règle : cochée
+ *    (défaut), elle garde la reprise de session d'1 h (boîte « Se
+ *    reconnecter ») ; décochée, aucune reprise n'est gardée — à la
+ *    prochaine ouverture, déconnexion et formulaire complet. Elle ne
+ *    prolonge jamais la session au-delà d'1 h sans utilisation.
  * 5. UNE SEULE CONNEXION PAR COMPTE (Steve, 2026-12-07) : un compte ne peut
  *    être connecté qu'une seule fois à la fois sur Relay. Si le même compte
  *    essaie de se connecter une deuxième fois (autre onglet, autre appareil,
@@ -79,16 +96,25 @@
  * - Aucun identifiant ni PIN n'est lu, stocké ou envoyé ici : la connexion
  *   et les PIN passent par FamePin (assets/fame-pin.js), déjà en place.
  *   Ce fichier ne fait que vérifier la session et verrouiller l'interface.
+ *   La décoration de la boîte (icônes, œil, repli inscription, PIN côte à
+ *   côte, avance auto des cases v1/v2 non câblées par fame-pin.js v1.1.1)
+ *   ne touche qu'au DOM / CSS du gate, jamais à la logique de fame-pin.js.
+ *   Correctif lock() : la section est montée dans la boîte AVANT la
+ *   désactivation des contrôles hors boîte, sinon le formulaire de
+ *   connexion lui-même était désactivé (bug présent dans l'ancien gate).
  */
 (function () {
   "use strict";
   var SERVER = "https://fame-server.thastevefame.workers.dev";
   var APP = "relay";
+  var ACCENT = "#0c6b5a"; // sarcelle Relay (bordure, bouton Connect)
+  var ACCENT_BRIGHT = "#2dd4bf"; // sarcelle claire : petits textes sur fond noir
   /* Appareil de confiance de Steve (owner) — voir assets/fame-trusted-device.js. */
   function trusted() { return window.FameTrustedDevice || null; }
   var SESSION_KEEP_MS = 3600000; // 1 heure après le dernier travail
   var LS_LAST_ACTIVITY = "relay-last-activity"; // horodatage (ms) — jamais un jeton
   var LS_HAD_SESSION = "relay-had-session"; // "1" si une session a déjà été ouverte ici
+  var LS_STAY = "relay-stay-signed-in"; // "1" = garder la reprise (défaut) ; "0" = pas de reprise
   var LOCK_KEY = "relay-session-lock-v1"; // verrou une-seule-connexion (ce navigateur)
   var LOCK_HEARTBEAT_MS = 30000;
   var LOCK_STALE_MS = 90000; // verrou sans battement depuis 90 s = onglet mort, reprenable
@@ -103,44 +129,56 @@
   var idleAt = 0; // horodatage de la déconnexion auto après 1 h sans utilisation
   var STR = {
     fr: {
-      title: "Connexion requise — Relay",
-      lede: "Relay est réservé aux comptes inscrits. Connectez-vous ou créez un compte pour utiliser votre boîte de réception, le labo ALPHA et vos notes. Une seule connexion par compte ; déconnexion automatique après 1 heure sans utilisation.",
+      title: "Connexion requise",
       notLoggedIn: "Vous n'êtes pas connecté. Connectez-vous ou créez un compte ci-dessous.",
       sessionInvalid: "Votre session n'est plus valable côté serveur. Reconnectez-vous.",
       serverDown: "Vérification impossible : le serveur ne répond pas. Accès bloqué — réessayez dans un instant, aucune connexion n'est accordée sans vérification.",
       closeBlocked: "Connexion requise : Relay est réservé aux comptes inscrits et actifs.",
       close: "Fermer", retry: "Revérifier ma connexion",
-      reconnectTitle: "Session expirée — Reconnectez-vous",
-      reconnectLede: "Votre session Relay est gardée 1 heure après votre dernier travail. Ce délai est dépassé, ou la session n'est plus valable côté serveur : reconnectez-vous ci-dessous pour reprendre. Aucune reconnexion automatique n'est faite.",
+      reconnectTitle: "Session expirée",
       sessionExpired: "Votre session a expiré après 1 heure sans activité (ou n'est plus valable côté serveur). Reconnectez-vous ci-dessous.",
       idleExpired: "Déconnexion automatique après 1 heure sans utilisation. Reconnectez-vous pour reprendre.",
       reconnect: "Se reconnecter",
-      confirmTitle: "Reconnectez-vous — Relay",
-      confirmLede: "Vous avez une session Relay sur cet appareil. Cliquez sur « Se reconnecter » pour confirmer votre connexion : aucune connexion automatique n'est faite, c'est vous qui cliquez.",
+      confirmTitle: "Reconnectez-vous",
       confirmStatus: "Cliquez sur « Se reconnecter » pour confirmer votre session.",
-      conflictTitle: "Compte déjà connecté — Relay",
-      conflictLede: "Ce compte est déjà connecté sur Relay (autre onglet, autre appareil ou autre navigateur). Une seule connexion par compte est autorisée sur cette application.",
-      alreadyConnected: "Ce compte est déjà connecté sur cette application. Fermez l'autre session, puis cliquez sur « Revérifier ma connexion »."
+      conflictTitle: "Compte déjà connecté",
+      alreadyConnected: "Ce compte est déjà connecté sur cette application. Fermez l'autre session, puis cliquez sur « Revérifier ma connexion ».",
+      staySignedIn: "Rester connecté",
+      forgotPassword: "Mot de passe oublié",
+      forgotPin: "PIN oublié",
+      reconnectLink: "Se reconnecter",
+      forgotPasswordNote: "Aucune réinitialisation de mot de passe en ligne — contactez l'administrateur (Steve).",
+      pinForgotNote: "PIN oubliés : seul l'administrateur (Steve) peut les réinitialiser — contactez-le.",
+      signupShow: "Créer un compte",
+      signupHide: "Masquer l'inscription",
+      showPassword: "Afficher le mot de passe",
+      hidePassword: "Masquer le mot de passe"
     },
     en: {
-      title: "Sign-in required — Relay",
-      lede: "Relay is for registered accounts only. Sign in or create an account to use your inbox, the ALPHA lab and your notes. One sign-in per account; automatic sign-out after 1 hour without use.",
+      title: "Login required",
       notLoggedIn: "You are not signed in. Sign in or create an account below.",
       sessionInvalid: "Your session is no longer valid on the server. Please sign in again.",
       serverDown: "Verification impossible: the server is not answering. Access blocked — try again in a moment; no access is granted without verification.",
       closeBlocked: "Sign-in required: Relay is for registered, active accounts only.",
       close: "Close", retry: "Check my sign-in again",
-      reconnectTitle: "Session expired — Reconnect",
-      reconnectLede: "Your Relay session is kept for 1 hour after your last work. That time is over, or the session is no longer valid on the server: sign in below to resume. No automatic reconnection is attempted.",
+      reconnectTitle: "Session expired",
       sessionExpired: "Your session expired after 1 hour without activity (or is no longer valid on the server). Please sign in below.",
       idleExpired: "Automatic sign-out after 1 hour without use. Please sign in again to resume.",
       reconnect: "Reconnect",
-      confirmTitle: "Reconnect — Relay",
-      confirmLede: "You have a Relay session on this device. Click “Reconnect” to confirm your sign-in: no automatic sign-in happens, you click.",
+      confirmTitle: "Reconnect",
       confirmStatus: "Click “Reconnect” to confirm your session.",
-      conflictTitle: "Account already signed in — Relay",
-      conflictLede: "This account is already signed in to Relay (another tab, device or browser). Only one sign-in per account is allowed on this application.",
-      alreadyConnected: "This account is already signed in on this application. Close the other session, then click “Check my sign-in again”."
+      conflictTitle: "Account already signed in",
+      alreadyConnected: "This account is already signed in on this application. Close the other session, then click “Check my sign-in again”.",
+      staySignedIn: "Stay signed in",
+      forgotPassword: "Forgot password",
+      forgotPin: "Forgot PIN",
+      reconnectLink: "Reconnect",
+      forgotPasswordNote: "No online password reset — contact the administrator (Steve).",
+      pinForgotNote: "Forgot PINs: only the administrator (Steve) can reset them — contact him.",
+      signupShow: "Create an account",
+      signupHide: "Hide sign-up",
+      showPassword: "Show password",
+      hidePassword: "Hide password"
     }
   };
   function lang() { return (document.documentElement.lang || "fr").slice(0, 2) === "en" ? "en" : "fr"; }
@@ -148,14 +186,33 @@
   function $(id) { return document.getElementById(id); }
   function pinApi() { return window.FamePin || null; }
 
+  /* Icônes de la boîte compacte (SVG inline, currentColor). */
+  var SHIELD_SVG = '<svg viewBox="0 0 40 48" width="34" height="41" aria-hidden="true" focusable="false"><path d="M20 2 L36 8 V24 C36 36 28 44 20 46 C12 44 4 36 4 24 V8 Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><text x="20" y="31" text-anchor="middle" font-size="21" font-weight="700" fill="currentColor" font-family="system-ui,sans-serif">F</text></svg>';
+  var PERSON_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/></g></svg>';
+  var LOCK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g></svg>';
+  var EYE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></g></svg>';
+  var EYE_OFF_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><line x1="4" y1="4" x2="20" y2="20"/></g></svg>';
+
   /* Horodatage de dernière activité : on ne stocke que des horodatages /
      un marqueur, jamais un jeton, un mot de passe ou un PIN. */
   function lsGet(k) { try { return window.localStorage.getItem(k) || ""; } catch (e) { return ""; } }
   function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
   function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
   function hadSession() { return lsGet(LS_HAD_SESSION) === "1"; }
-  function markHadSession() { lsSet(LS_HAD_SESSION, "1"); }
+  function markHadSession() { if (!staySignedIn()) return; lsSet(LS_HAD_SESSION, "1"); }
   function clearSessionMarkers() { lsDel(LS_HAD_SESSION); lsDel(LS_LAST_ACTIVITY); }
+  /* « Rester connecté » : ne garde que la reprise de session d'1 h, jamais
+     plus. Décochée, aucune reprise n'est gardée (formulaire complet à la
+     prochaine ouverture) ; la déconnexion auto après 1 h sans utilisation
+     reste active dans les deux cas (voir sessionKeptExpired / autoLogout). */
+  function staySignedIn() { return lsGet(LS_STAY) !== "0"; }
+  function onStayChange() {
+    var cb = $("relay-gate-stay");
+    var stay = !!(cb && cb.checked);
+    lsSet(LS_STAY, stay ? "1" : "0");
+    if (stay) markHadSession();
+    else clearSessionMarkers();
+  }
   function readLastActivity() { var n = parseInt(lsGet(LS_LAST_ACTIVITY), 10); return isNaN(n) ? 0 : n; }
   function touchActivity(force) {
     if (locked) return;
@@ -218,15 +275,66 @@
     s.textContent =
       "#relay-access-gate-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9995;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;box-sizing:border-box;overflow-y:auto}" +
       "#relay-access-gate-overlay[hidden]{display:none!important}" +
-      "#relay-access-gate-overlay .relay-gate-modal{background:#fff;color:#111;border:1px solid #0c6b5a;border-radius:16px;max-width:420px;width:100%;padding:20px;box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
-      "#relay-access-gate-overlay .relay-gate-modal h3{margin:0 0 8px;font-size:1.1rem}" +
-      "#relay-access-gate-overlay .relay-gate-lede{color:#444;font-size:.92rem;margin:0 0 12px}" +
-      "#relay-access-gate-overlay .relay-gate-status{color:#0c6b5a;font-size:.92rem;margin:0 0 12px;min-height:1.2em}" +
-      "#relay-access-gate-overlay .relay-gate-status.error{color:#b3261e}" +
-      "#relay-access-gate-overlay .fame-login-bigbtn{border-color:#0c6b5a}" +
-      "#relay-access-gate-overlay .fame-login-bigbtn-primary{background:#0c6b5a;border-color:#0c6b5a;color:#fff}" +
-      "#relay-access-gate-overlay #fame-pin{display:block!important;position:static!important;margin:0!important;max-width:none!important;width:100%!important}" +
-      "#relay-access-gate-overlay #fame-pin-open-modal-btn{display:none!important}" +
+      /* Décoration du gate hors boîte : masquée sur la page elle-même
+         (la section y retourne au déverrouillage) ; visible dans la boîte. */
+      "#fame-pin #relay-gate-signup-toggle,#fame-pin .relay-gate-ico,#fame-pin .relay-gate-eye{display:none}" +
+      "#relay-access-gate-overlay #fame-pin #relay-gate-signup-toggle{display:block}" +
+      "#relay-access-gate-overlay #fame-pin .relay-gate-ico,#relay-access-gate-overlay #fame-pin .relay-gate-eye{display:flex}" +
+      /* Boîte compacte style Zeta : fond noir, bordure accent, coins coupés. */
+      "#relay-access-gate-overlay .relay-gate-modal{background:#050505;color:#f2f2f2;border:1px solid " + ACCENT + ";border-radius:0;max-width:340px;width:100%;padding:16px 18px;box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);filter:drop-shadow(0 0 14px rgba(12,107,90,.30))}" +
+      "#relay-access-gate-overlay .relay-gate-brand{display:flex;align-items:center;justify-content:center;gap:10px;color:" + ACCENT_BRIGHT + "}" +
+      "#relay-access-gate-overlay .relay-gate-brand span{font-size:1.05rem;font-weight:700;letter-spacing:.02em}" +
+      "#relay-access-gate-overlay .relay-gate-app{margin:10px 0 2px;text-align:center;font-size:1.3rem;font-weight:800;letter-spacing:.14em;color:#fff}" +
+      "#relay-access-gate-overlay .relay-gate-modal h3{margin:0 0 8px;text-align:center;font-size:.95rem;font-weight:600;color:" + ACCENT_BRIGHT + "}" +
+      "#relay-access-gate-overlay .relay-gate-status{color:#bbb;font-size:.85rem;margin:0 0 10px;min-height:1.2em;text-align:center}" +
+      "#relay-access-gate-overlay .relay-gate-status.error{color:#ff8a7a}" +
+      "#relay-access-gate-overlay .relay-gate-stay{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:.85rem;color:#ccc;cursor:pointer}" +
+      "#relay-access-gate-overlay .relay-gate-stay input{accent-color:" + ACCENT + ";width:16px;height:16px;margin:0;cursor:pointer;flex:none}" +
+      "#relay-access-gate-overlay .relay-gate-actions{display:flex;gap:8px;margin-top:12px}" +
+      "#relay-access-gate-overlay .relay-gate-ghostbtn{flex:1;min-height:38px;padding:8px 10px;border:1px solid #444;border-radius:2px;background:transparent;color:#ddd;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}" +
+      "#relay-access-gate-overlay .relay-gate-ghostbtn:hover{border-color:" + ACCENT_BRIGHT + ";color:#fff}" +
+      "#relay-access-gate-overlay .relay-gate-links{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;color:#666}" +
+      "#relay-access-gate-overlay .relay-gate-link{background:none;border:0;padding:2px 0;color:#999;font:inherit;font-size:.8rem;cursor:pointer;text-decoration:underline;text-underline-offset:2px}" +
+      "#relay-access-gate-overlay .relay-gate-link:hover{color:" + ACCENT_BRIGHT + "}" +
+      "#relay-access-gate-overlay .relay-gate-secure{margin:10px 0 0;text-align:center;font-size:.72rem;color:#777}" +
+      "#relay-access-gate-overlay .relay-gate-signup-toggle{display:block;width:100%;min-height:40px;padding:9px 12px;margin-top:12px;border:1px solid #444;border-radius:2px;background:transparent;color:#eee;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}" +
+      "#relay-access-gate-overlay .relay-gate-signup-toggle:hover{border-color:" + ACCENT_BRIGHT + ";color:#fff}" +
+      /* Champs sombres avec icônes (la section FamePin montée dans la boîte). */
+      "#relay-access-gate-overlay #fame-pin{display:block!important;position:static!important;margin:0!important;max-width:none!important;width:100%!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;color:#f2f2f2!important}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-title,#relay-access-gate-overlay #fame-pin .fame-pin-lede{display:none!important}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-panel{margin:12px 0 0!important;padding:12px 0 0!important;border:0!important;border-top:1px solid #262626!important;background:transparent!important}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-panel:first-child{margin-top:0!important;padding-top:0!important;border-top:0!important}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-subtitle{display:none!important}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-label{display:block;font-size:.82rem;font-weight:600;color:#bdbdbd;margin:0 0 4px}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-input{display:block;width:100%;max-width:none!important;padding:10px 12px;margin-bottom:10px;border:1px solid #333;border-radius:2px;background:#141414;color:#fff;font:inherit;font-size:.95rem;box-sizing:border-box}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-input:focus{outline:none;border-color:" + ACCENT_BRIGHT + "}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-input::placeholder{color:#777}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-note{font-size:.8rem;color:#999;margin:8px 0 0}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-status{font-size:.85rem;color:#bbb;margin:10px 0 0}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-status.error{color:#ff8a7a}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-server-note{background:#1a0d0d;border:1px solid #5a2323;color:#f0b0a8}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-btn{appearance:none;border-radius:2px;font:inherit;cursor:pointer}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-btn-primary{display:block;width:100%;min-height:46px;padding:12px;border:0;background:" + ACCENT + ";color:#fff;font-weight:700;font-size:1rem}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-btn-primary:disabled{opacity:.55;cursor:wait}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-btn:not(.fame-pin-btn-primary){background:transparent;border:1px solid #444;color:#ddd;padding:8px 12px;font-size:.85rem}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-btn:not(.fame-pin-btn-primary):hover{border-color:" + ACCENT_BRIGHT + ";color:#fff}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-group{display:flex;gap:6px;margin-bottom:10px}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-box{width:30px;height:38px;text-align:center;font-size:1.05rem;padding:6px 0;border:1px solid #333;border-radius:2px;background:#141414;color:#fff;font:inherit}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-box:focus{outline:none;border-color:" + ACCENT_BRIGHT + "}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-group-label{font-size:.82rem;font-weight:600;color:#bdbdbd;margin:10px 0 4px}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-keypad{display:none!important}" +
+      "#relay-access-gate-overlay #fame-pin #fame-pin-open-modal-btn{display:none!important}" +
+      "#relay-access-gate-overlay #fame-pin #fame-pin-create-account{display:none}" +
+      "#relay-access-gate-overlay.relay-gate-signup-open #fame-pin #fame-pin-create-account{display:block}" +
+      "#relay-access-gate-overlay .relay-gate-field{position:relative;margin-bottom:10px}" +
+      "#relay-access-gate-overlay .relay-gate-field .fame-pin-input{margin-bottom:0;padding-left:36px}" +
+      "#relay-access-gate-overlay .relay-gate-field-eye .fame-pin-input{padding-right:40px}" +
+      "#relay-access-gate-overlay .relay-gate-ico{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#888;display:flex;pointer-events:none}" +
+      "#relay-access-gate-overlay .relay-gate-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:#aaa;padding:6px;cursor:pointer;display:flex}" +
+      "#relay-access-gate-overlay .relay-gate-eye:hover{color:#fff}" +
+      "#relay-access-gate-overlay .relay-gate-pin-row{display:flex;gap:12px}" +
+      "#relay-access-gate-overlay .relay-gate-pin-col{flex:1;min-width:0}" +
+      "#relay-access-gate-overlay .relay-gate-pin-col .fame-pin-group-label{white-space:normal}" +
       "body.relay-locked .wrap{pointer-events:none}" +
       "body.relay-locked #fame-login-modal-overlay,body.relay-locked #fame-pin-modal-overlay,body.relay-locked #fame-pin-modal-open{display:none!important}" +
       "body.relay-locked #relay-access-gate-overlay{pointer-events:auto}";
@@ -241,13 +349,23 @@
     overlay.hidden = true;
     overlay.innerHTML =
       '<div class="relay-gate-modal" role="dialog" aria-modal="true" aria-labelledby="relay-gate-title">' +
-      '<h3 id="relay-gate-title"></h3><p class="relay-gate-lede"></p>' +
+      '<div class="relay-gate-brand">' + SHIELD_SVG + "<span>Fame Software</span></div>" +
+      '<p class="relay-gate-app">RELAY</p>' +
+      '<h3 id="relay-gate-title"></h3>' +
       '<p class="relay-gate-status" id="relay-gate-status" role="status" aria-live="polite"></p>' +
       '<div id="relay-gate-pin-slot"></div>' +
-      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">' +
-      '<button type="button" class="fame-login-bigbtn fame-login-bigbtn-primary" id="relay-gate-retry"></button>' +
-      '<button type="button" class="fame-login-bigbtn" id="relay-gate-close"></button>' +
-      "</div></div>";
+      '<label class="relay-gate-stay"><input type="checkbox" id="relay-gate-stay" checked> <span id="relay-gate-stay-label"></span></label>' +
+      '<div class="relay-gate-actions">' +
+      '<button type="button" class="relay-gate-ghostbtn" id="relay-gate-retry"></button>' +
+      '<button type="button" class="relay-gate-ghostbtn" id="relay-gate-close"></button>' +
+      "</div>" +
+      '<div class="relay-gate-links">' +
+      '<button type="button" class="relay-gate-link" id="relay-gate-forgot-pw"></button><span aria-hidden="true">·</span>' +
+      '<button type="button" class="relay-gate-link" id="relay-gate-forgot-pin"></button><span aria-hidden="true">·</span>' +
+      '<button type="button" class="relay-gate-link" id="relay-gate-reconnect-link"></button>' +
+      "</div>" +
+      '<p class="relay-gate-secure">Encrypted Session • Quantum TLS 1.4 • Do not share your access credentials</p>' +
+      "</div>";
     document.body.appendChild(overlay);
     overlay.querySelector("#relay-gate-retry").addEventListener("click", function () { verify(true); });
     overlay.querySelector("#relay-gate-close").addEventListener("click", function () {
@@ -255,6 +373,15 @@
       else hideOverlay();
     });
     overlay.addEventListener("click", function (ev) { if (ev.target === overlay && locked) setStatus(t("closeBlocked"), true); });
+    overlay.querySelector("#relay-gate-stay").addEventListener("change", onStayChange);
+    overlay.querySelector("#relay-gate-forgot-pw").addEventListener("click", function () { setStatus(t("forgotPasswordNote"), true); });
+    overlay.querySelector("#relay-gate-forgot-pin").addEventListener("click", function () {
+      var verifyPanel = $("fame-pin-verify");
+      var forgotBtn = $("fame-pin-forgot-btn");
+      if (verifyPanel && !verifyPanel.hidden && forgotBtn) { forgotBtn.click(); return; }
+      setStatus(t("pinForgotNote"), true);
+    });
+    overlay.querySelector("#relay-gate-reconnect-link").addEventListener("click", function () { verify(true); });
     return overlay;
   }
 
@@ -269,22 +396,127 @@
     confirmMode = (mode === "confirm");
     if (reconnectMode) {
       o.querySelector("#relay-gate-title").textContent = t("reconnectTitle");
-      o.querySelector(".relay-gate-lede").textContent = t("reconnectLede");
       o.querySelector("#relay-gate-retry").textContent = t("reconnect");
     } else if (confirmMode) {
       o.querySelector("#relay-gate-title").textContent = t("confirmTitle");
-      o.querySelector(".relay-gate-lede").textContent = t("confirmLede");
       o.querySelector("#relay-gate-retry").textContent = t("reconnect");
     } else if (conflictMode) {
       o.querySelector("#relay-gate-title").textContent = t("conflictTitle");
-      o.querySelector(".relay-gate-lede").textContent = t("conflictLede");
       o.querySelector("#relay-gate-retry").textContent = t("retry");
     } else {
       o.querySelector("#relay-gate-title").textContent = t("title");
-      o.querySelector(".relay-gate-lede").textContent = t("lede");
       o.querySelector("#relay-gate-retry").textContent = t("retry");
     }
     o.querySelector("#relay-gate-close").textContent = t("close");
+    var stay = $("relay-gate-stay");
+    if (stay) stay.checked = staySignedIn();
+    var stayLabel = $("relay-gate-stay-label");
+    if (stayLabel) stayLabel.textContent = t("staySignedIn");
+    var fpw = $("relay-gate-forgot-pw"); if (fpw) fpw.textContent = t("forgotPassword");
+    var fpin = $("relay-gate-forgot-pin"); if (fpin) fpin.textContent = t("forgotPin");
+    var rl = $("relay-gate-reconnect-link"); if (rl) rl.textContent = t("reconnectLink");
+    var tog = $("relay-gate-signup-toggle");
+    if (tog) tog.textContent = t(overlay.classList.contains("relay-gate-signup-open") ? "signupHide" : "signupShow");
+  }
+
+  /* ---------- décoration compacte de la section FamePin (gate seul) ----------
+     Icônes + œil sur courriel / mot de passe, bascule « Créer un compte »
+     (inscription repliée par défaut), PIN 1 + PIN 2 côte à côte, avance
+     auto des cases v1/v2 (non câblées par fame-pin.js v1.1.1). Ne touche
+     ni aux identifiants des champs, ni aux gestionnaires de fame-pin.js. */
+  function wrapFieldWithIcon(input, iconSvg, withEye) {
+    if (!input || !input.parentNode) return;
+    if (input.parentNode.classList && input.parentNode.classList.contains("relay-gate-field")) return;
+    var wrap = document.createElement("div");
+    wrap.className = "relay-gate-field" + (withEye ? " relay-gate-field-eye" : "");
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    var ico = document.createElement("span");
+    ico.className = "relay-gate-ico";
+    ico.setAttribute("aria-hidden", "true");
+    ico.innerHTML = iconSvg;
+    wrap.insertBefore(ico, input);
+    if (withEye) {
+      var eye = document.createElement("button");
+      eye.type = "button";
+      eye.className = "relay-gate-eye";
+      eye.setAttribute("aria-label", t("showPassword"));
+      eye.innerHTML = EYE_SVG;
+      eye.addEventListener("click", function () {
+        var show = input.type === "password";
+        input.type = show ? "text" : "password";
+        eye.innerHTML = show ? EYE_OFF_SVG : EYE_SVG;
+        eye.setAttribute("aria-label", t(show ? "hidePassword" : "showPassword"));
+      });
+      wrap.appendChild(eye);
+    }
+  }
+  function pairPinGroups(container) {
+    if (!container || container.getAttribute("data-relay-paired")) return;
+    var groups = container.querySelectorAll(".fame-pin-group");
+    if (!groups.length) return;
+    container.setAttribute("data-relay-paired", "1");
+    var cols = [];
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i];
+      var label = g.previousElementSibling;
+      var isLabel = !!(label && label.classList && label.classList.contains("fame-pin-group-label"));
+      var col = document.createElement("div");
+      col.className = "relay-gate-pin-col";
+      g.parentNode.insertBefore(col, isLabel ? label : g);
+      if (isLabel) col.appendChild(label);
+      col.appendChild(g);
+      cols.push(col);
+    }
+    for (var j = 0; j < cols.length; j += 2) {
+      var row = document.createElement("div");
+      row.className = "relay-gate-pin-row";
+      cols[j].parentNode.insertBefore(row, cols[j]);
+      row.appendChild(cols[j]);
+      if (cols[j + 1]) row.appendChild(cols[j + 1]);
+    }
+  }
+  function wirePinGroupAdvance(name) {
+    var group = document.querySelector('[data-fame-pin-group="' + name + '"]');
+    if (!group || group.getAttribute("data-relay-wired")) return;
+    group.setAttribute("data-relay-wired", "1");
+    var inputs = group.querySelectorAll("input.fame-pin-box");
+    for (var i = 0; i < inputs.length; i++) {
+      (function (inp, idx) {
+        inp.addEventListener("input", function () {
+          var v = inp.value.replace(/\D/g, "");
+          inp.value = v.slice(-1);
+          if (v && idx + 1 < inputs.length) inputs[idx + 1].focus();
+        });
+        inp.addEventListener("keydown", function (ev) {
+          if (ev.key === "Backspace" && !inp.value && idx > 0) { ev.preventDefault(); inputs[idx - 1].focus(); inputs[idx - 1].value = ""; }
+          if (ev.key === "ArrowLeft" && idx > 0) inputs[idx - 1].focus();
+          if (ev.key === "ArrowRight" && idx + 1 < inputs.length) inputs[idx + 1].focus();
+        });
+      })(inputs[i], i);
+    }
+  }
+  function decoratePinSection() {
+    if (!pinSection) return;
+    wrapFieldWithIcon($("fame-pin-email"), PERSON_SVG, false);
+    wrapFieldWithIcon($("fame-pin-password"), LOCK_SVG, true);
+    var createPanel = $("fame-pin-create-account");
+    if (createPanel && !$("relay-gate-signup-toggle")) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "relay-gate-signup-toggle";
+      btn.className = "relay-gate-signup-toggle";
+      btn.textContent = t("signupShow");
+      btn.addEventListener("click", function () {
+        var open = overlay.classList.toggle("relay-gate-signup-open");
+        btn.textContent = t(open ? "signupHide" : "signupShow");
+      });
+      createPanel.parentNode.insertBefore(btn, createPanel);
+    }
+    pairPinGroups($("fame-pin-verify"));
+    pairPinGroups($("fame-pin-create")); // couvre aussi cur1/cur2 (bloc « PIN actuels »)
+    wirePinGroupAdvance("v1");
+    wirePinGroupAdvance("v2");
   }
 
   function mountPinSection() {
@@ -296,6 +528,7 @@
     }
     var slot = $("relay-gate-pin-slot");
     if (slot && pinSection.parentNode !== slot) slot.appendChild(pinSection);
+    decoratePinSection();
   }
   function unmountPinSection() {
     if (pinSection && pinPlaceholder && pinPlaceholder.parentNode) pinPlaceholder.parentNode.insertBefore(pinSection, pinPlaceholder);
@@ -325,22 +558,29 @@
   function lock(reason) {
     locked = true;
     document.body.classList.add("relay-locked");
-    setControlsDisabled(true);
     buildOverlay();
+    /* La section est montée AVANT de désactiver les contrôles hors boîte :
+       sinon setControlsDisabled désactive aussi le formulaire de connexion
+       lui-même (il n'est pas encore dans la boîte à ce moment-là) et plus
+       personne ne peut taper son courriel ni cliquer « Se connecter ».
+       C'était le cas avant ce correctif (vérifié en test DOM : courriel
+       et bouton désactivés après lock()). */
+    mountPinSection();
+    setControlsDisabled(true);
     if (reason === "session-expired") {
-      applyLabels("reconnect"); mountPinSection();
+      applyLabels("reconnect");
       setStatus(t("sessionExpired"), true);
     } else if (reason === "idle-expired") {
-      applyLabels("reconnect"); mountPinSection();
+      applyLabels("reconnect");
       setStatus(t("idleExpired"), true);
     } else if (reason === "confirm") {
-      applyLabels("confirm"); mountPinSection();
+      applyLabels("confirm");
       setStatus(t("confirmStatus"), false);
     } else if (reason === "already-connected") {
-      applyLabels("conflict"); mountPinSection();
+      applyLabels("conflict");
       setStatus(t("alreadyConnected"), true);
     } else {
-      applyLabels("login"); mountPinSection();
+      applyLabels("login");
       setStatus(t(reason === "session-invalid" ? "sessionInvalid" : reason === "server-down" ? "serverDown" : "notLoggedIn"), true);
     }
     overlay.hidden = false;
@@ -386,7 +626,7 @@
           return "open";
         }
         if (res.status === 401 || res.status === 404) {
-          var td = trusted(); if (td) { td.clearMirror(); td.noteLocked(); } 
+          var td = trusted(); if (td) { td.clearMirror(); td.noteLocked(); }
           if (conflictEmail && otherTabHolds(conflictEmail)) { lock("already-connected"); return "already-connected"; }
           lock(hadSession() ? "session-expired" : "session-invalid");
           return "session-invalid";
@@ -422,6 +662,14 @@
       // Appareil de confiance de Steve : vérification automatique à l'ouverture, sans boîte manuelle.
       var td = trusted();
       if (td && td.isTrustedDevice()) { verify(true); return; }
+      // « Rester connecté » décoché : pas de reprise — déconnexion et
+      // formulaire complet à la prochaine ouverture (le gestionnaire
+      // fame-pin:logout relance verify() qui affiche la boîte complète).
+      // L'appareil de confiance de Steve n'est jamais concerné (ci-dessus).
+      if (!staySignedIn()) {
+        try { if (typeof pin.logout === "function") pin.logout(); } catch (e) {}
+        return;
+      }
       // Boîte MANUELLE : aucune vérification / déverrouillage automatique —
       // l'utilisateur clique sur « Se reconnecter ».
       lock("confirm");
