@@ -13,6 +13,16 @@
  * Ordre de la boîte (index.html) : connexion en haut, inscription en
  * dessous — même ordre sur les 7 applications.
  *
+ * v1.2.2 (2026-12-08, accueil sans connexion — Google Safe Browsing) :
+ *   quand window.FAME_PIN_NO_AUTO_OPEN est vrai (Relay), la boîte de
+ *   connexion unifiée ne s'ouvre plus seule à l'arrivée et les deux
+ *   boîtes (connexion + PIN) ne sont plus construites à l'arrivée :
+ *   elles sont construites paresseusement, à la première ouverture
+ *   (openLoginBox / openModal). La section #fame-pin n'est plus dans
+ *   le HTML initial : RelayGate l'injecte au clic ou quand une
+ *   session est déjà active, puis rappelle init() pour brancher ses
+ *   boutons (rappels d'init sans danger : boîtes et pont gardés).
+ *
  * v1.1.1 (2026-12-05, demande Steve 10:24 EST) : suppression du doublon
  * de vérification — la saisie des PIN 1 + PIN 2 ne se fait PLUS QUE dans
  * la boîte flottante (modale) : les champs v1/v2, le clavier et le bouton
@@ -1085,6 +1095,9 @@
   }
 
   function openModal(fromElevate) {
+    /* Accueil sans connexion (2026-12-08) : la boîte PIN est construite
+       paresseusement, à la première ouverture — jamais à l'arrivée. */
+    if (!modalEls) buildModal();
     if (!modalEls) return false;
     if (!isLoggedIn()) { setStatus(t("loginFail"), true); return false; }
     if (!pinSet) {
@@ -1378,6 +1391,11 @@
   }
 
   function scheduleLoginAutoOpen() {
+    /* Accueil sans connexion (2026-12-08, Safe Browsing) : quand
+       window.FAME_PIN_NO_AUTO_OPEN est vrai, la boîte de connexion ne
+       s'ouvre jamais seule à l'arrivée — seulement au clic sur
+       « Se connecter » (RelayGate.open -> FamePin.openLoginBox). */
+    if (window.FAME_PIN_NO_AUTO_OPEN) return;
     setTimeout(function () {
       if (loginAutoOpened) return;
       loginAutoOpened = true;
@@ -1660,9 +1678,11 @@
     wireKeypad("fame-pin-keypad-verify", els.verifyPanel);
     // v1.1.1 : le bouton d'ouverture est désormais statique dans la
     // section (un seul exemplaire) ; on ne le crée en JS que s'il manque.
-    buildModal();
+    /* Accueil sans connexion (2026-12-08) : la boîte PIN n'est pas
+       construite à l'arrivée — voir openModal(), construction paresseuse. */
+    if (!window.FAME_PIN_NO_AUTO_OPEN) buildModal();
     var staticOpenBtn = document.getElementById("fame-pin-open-modal-btn");
-    if (staticOpenBtn) {
+    if (staticOpenBtn && modalEls) {
       modalEls.sectionBtn = staticOpenBtn;
       staticOpenBtn.addEventListener("click", function () { openModal(false); });
     } else if (els.verifyPanel && modalEls) {
@@ -1706,7 +1726,9 @@
       if (ev.key === "Enter") { ev.preventDefault(); createAccount(); }
     });
     wireWb1TokenToggle();
-    buildLoginModal();
+    /* Accueil sans connexion (2026-12-08) : la boîte de connexion n'est
+       pas construite à l'arrivée — openLoginBox() la construit au clic. */
+    if (!window.FAME_PIN_NO_AUTO_OPEN) buildLoginModal();
     wireLoginSection();
     wireWebAuthnBridge();
     scheduleLoginAutoOpen();
