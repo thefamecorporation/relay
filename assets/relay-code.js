@@ -1,6 +1,6 @@
 /* Relay — code identifiant numéroté (v1.3.56, staging).
  *
- * Chaque compte Relay possède un code à 6 chiffres (100000-999999),
+ * Chaque compte Relay possède un code à 10 chiffres (1000000000-9999999999),
  * unique et persistant, attribué par le serveur fame-server
  * (table relay_user_codes, endpoints /api/relay/me/code et
  * /api/relay/lookup). Le code sert à se retrouver entre utilisateurs,
@@ -20,7 +20,7 @@
   'use strict';
 
   var THREADS_KEY = 'relay-threads-v1';
-  var CODE_RE = /^[1-9][0-9]{5}$/;
+  var CODE_RE = /^[1-9][0-9]{9}$/;
   var SERVER_FALLBACK = 'https://fame-server.thastevefame.workers.dev';
 
   var lastLookup = null; // { relay_code, display_name } — dernier résultat affiché.
@@ -221,10 +221,10 @@
   function doLookup() {
     var input = document.getElementById('relay-code-input');
     if (!input) return;
-    var code = input.value.replace(/\D/g, '').slice(0, 6);
+    var code = input.value.replace(/\D/g, '').slice(0, 10);
     input.value = code;
     if (!CODE_RE.test(code)) {
-      renderResultError(t('Code invalide — entrez 6 chiffres, de 100000 à 999999.', 'Invalid code — enter 6 digits, from 100000 to 999999.'));
+      renderResultError(t('Code invalide — entrez 10 chiffres, de 1000000000 à 9999999999.', 'Invalid code — enter 10 digits, from 1000000000 to 9999999999.'));
       return;
     }
     if (!loggedIn()) {
@@ -252,7 +252,7 @@
       })
       .catch(function (err) {
         var kind = err && err.kind;
-        if (kind === 'bad') renderResultError(t('Code invalide — entrez 6 chiffres, de 100000 à 999999.', 'Invalid code — enter 6 digits, from 100000 to 999999.'));
+        if (kind === 'bad') renderResultError(t('Code invalide — entrez 10 chiffres, de 1000000000 à 9999999999.', 'Invalid code — enter 10 digits, from 1000000000 to 9999999999.'));
         else if (kind === 'auth') renderResultError(t('Session expirée — reconnectez-vous pour rechercher.', 'Session expired — please sign in again to search.'));
         else if (kind === 'notfound') renderResultError(t('Aucun utilisateur Relay avec le code ', 'No Relay user with code ') + code + '.');
         else renderResultError(t('Serveur injoignable — réessayez plus tard.', 'Server unreachable — please try again later.'));
