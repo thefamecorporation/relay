@@ -74,6 +74,19 @@
  *    partagé (identique sur les 6 applications) ; seule la coque du
  *    gate porte la couleur de Relay.
  *
+ * ALIGNEMENT MODÈLE XCHANGE (2026-12-09, staging) : la section #fame-pin
+ * suit désormais la spec modèle §2 (ligne produit, œil mot de passe,
+ * « Rester connecté », bascule « Créer un compte », panneau d'inscription
+ * replié par défaut) et la modale suit la spec §3 (slogan sous le nom,
+ * bouton de déconnexion, pied sécurisé). L'œil et la bascule sont CÂBLÉS
+ * ICI (comme dans xchange-access-gate.js), pas dans fame-pin.js.
+ * Comportement d'entrée INCHANGÉ : connexion obligatoire, ouverture
+ * automatique, aucun bouton « Passer », FAME_PIN_NO_AUTO_OPEN=true.
+ * Correctif d'injection : mountPinSection() injecte la section via
+ * RelayGate.injectSection() + initPin() si elle n'existe pas encore —
+ * sinon un visiteur frais voyait une modale vide (bogue préexistant,
+ * vérifié en test DOM 2026-12-09).
+ *
  * LIMITES HONNÊTES (à lire avant de croire que tout est verrouillé) :
  * - Sessions serveur 15 min, jetons en sessionStorage (voir assets/fame-pin.js) :
  *   fermer l'onglet efface le jeton, donc la reconnexion complète reste
@@ -96,9 +109,12 @@
  * - Aucun identifiant ni PIN n'est lu, stocké ou envoyé ici : la connexion
  *   et les PIN passent par FamePin (assets/fame-pin.js), déjà en place.
  *   Ce fichier ne fait que vérifier la session et verrouiller l'interface.
- *   La décoration de la boîte (icônes, œil, repli inscription, PIN côte à
- *   côte, avance auto des cases v1/v2 non câblées par fame-pin.js v1.1.1)
- *   ne touche qu'au DOM / CSS du gate, jamais à la logique de fame-pin.js.
+ *   La décoration de la boîte (icônes personne/cadenas, PIN côte à côte,
+ *   avance auto des cases v1/v2 non câblées par fame-pin.js v1.1.1) ne
+ *   touche qu'au DOM / CSS du gate, jamais à la logique de fame-pin.js.
+ *   L'œil mot de passe et la bascule « Créer un compte » viennent du
+ *   gabarit de la section (relay-gate.js) ; le gate ne fait que les câbler
+ *   et les positionner (modèle XchanGe, 2026-12-09).
  *   Correctif lock() : la section est montée dans la boîte AVANT la
  *   désactivation des contrôles hors boîte, sinon le formulaire de
  *   connexion lui-même était désactivé (bug présent dans l'ancien gate).
@@ -173,10 +189,10 @@
       forgotPassword: "Mot de passe oublié",
       forgotPin: "PIN oublié",
       reconnectLink: "Se reconnecter",
+      logout: "Se déconnecter",
+      slogan: "Tous vos messages, au même endroit",
       forgotPasswordNote: "Aucune réinitialisation de mot de passe en ligne — contactez l'administrateur (Steve).",
       pinForgotNote: "PIN oubliés : seul l'administrateur (Steve) peut les réinitialiser — contactez-le.",
-      signupShow: "Créer un compte",
-      signupHide: "Masquer l'inscription",
       showPassword: "Afficher le mot de passe",
       hidePassword: "Masquer le mot de passe"
     },
@@ -199,10 +215,10 @@
       forgotPassword: "Forgot password",
       forgotPin: "Forgot PIN",
       reconnectLink: "Reconnect",
+      logout: "Log out",
+      slogan: "All your messages, in one place",
       forgotPasswordNote: "No online password reset — contact the administrator (Steve).",
       pinForgotNote: "Forgot PINs: only the administrator (Steve) can reset them — contact him.",
-      signupShow: "Create an account",
-      signupHide: "Hide sign-up",
       showPassword: "Show password",
       hidePassword: "Hide password"
     }
@@ -238,6 +254,8 @@
     lsSet(LS_STAY, stay ? "1" : "0");
     if (stay) markHadSession();
     else clearSessionMarkers();
+    var secStay = $("fame-pin-stay-signed-in");
+    if (secStay) secStay.checked = stay;
   }
   function readLastActivity() { var n = parseInt(lsGet(LS_LAST_ACTIVITY), 10); return isNaN(n) ? 0 : n; }
   function touchActivity(force) {
@@ -303,14 +321,14 @@
       "#relay-access-gate-overlay[hidden]{display:none!important}" +
       /* Décoration du gate hors boîte : masquée sur la page elle-même
          (la section y retourne au déverrouillage) ; visible dans la boîte. */
-      "#fame-pin #relay-gate-signup-toggle,#fame-pin .relay-gate-ico,#fame-pin .relay-gate-eye{display:none}" +
-      "#relay-access-gate-overlay #fame-pin #relay-gate-signup-toggle{display:block}" +
+      "#fame-pin .relay-gate-ico,#fame-pin .relay-gate-eye{display:none}" +
       "#relay-access-gate-overlay #fame-pin .relay-gate-ico,#relay-access-gate-overlay #fame-pin .relay-gate-eye{display:flex}" +
       /* Boîte compacte style Zeta : fond noir, bordure accent, coins coupés. */
       "#relay-access-gate-overlay .relay-gate-modal{background:#050505;color:#f2f2f2;border:1px solid " + ACCENT + ";border-radius:0;max-width:340px;width:100%;padding:16px 18px;box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);filter:drop-shadow(0 0 14px rgba(12,107,90,.30))}" +
       "#relay-access-gate-overlay .relay-gate-brand{display:flex;align-items:center;justify-content:center;gap:10px;color:" + ACCENT_BRIGHT + "}" +
       "#relay-access-gate-overlay .relay-gate-brand span{font-size:1.05rem;font-weight:700;letter-spacing:.02em}" +
       "#relay-access-gate-overlay .relay-gate-app{margin:10px 0 2px;text-align:center;font-size:1.3rem;font-weight:800;letter-spacing:.14em;color:#fff}" +
+      "#relay-access-gate-overlay .relay-gate-slogan{text-align:center;color:" + ACCENT_BRIGHT + ";font-weight:700;font-size:.85rem;margin:2px 0 8px}" +
       "#relay-access-gate-overlay .relay-gate-modal h3{margin:0 0 8px;text-align:center;font-size:.95rem;font-weight:600;color:" + ACCENT_BRIGHT + "}" +
       "#relay-access-gate-overlay .relay-gate-status{color:#bbb;font-size:.85rem;margin:0 0 10px;min-height:1.2em;text-align:center}" +
       "#relay-access-gate-overlay .relay-gate-status.error{color:#ff8a7a}" +
@@ -323,8 +341,8 @@
       "#relay-access-gate-overlay .relay-gate-link{background:none;border:0;padding:2px 0;color:#999;font:inherit;font-size:.8rem;cursor:pointer;text-decoration:underline;text-underline-offset:2px}" +
       "#relay-access-gate-overlay .relay-gate-link:hover{color:" + ACCENT_BRIGHT + "}" +
       "#relay-access-gate-overlay .relay-gate-secure{margin:10px 0 0;text-align:center;font-size:.72rem;color:#777}" +
-      "#relay-access-gate-overlay .relay-gate-signup-toggle{display:block;width:100%;min-height:40px;padding:9px 12px;margin-top:12px;border:1px solid #444;border-radius:2px;background:transparent;color:#eee;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}" +
-      "#relay-access-gate-overlay .relay-gate-signup-toggle:hover{border-color:" + ACCENT_BRIGHT + ";color:#fff}" +
+      "#relay-access-gate-overlay .relay-gate-logout{display:block;width:100%;min-height:28px;margin:0;background:transparent;color:#bbb;border:0;font:inherit;font-size:.75rem;cursor:pointer;text-decoration:underline;text-underline-offset:2px}" +
+      "#relay-access-gate-overlay .relay-gate-logout:hover{color:#fff}" +
       /* Champs sombres avec icônes (la section FamePin montée dans la boîte). */
       "#relay-access-gate-overlay #fame-pin{display:block!important;position:static!important;margin:0!important;max-width:none!important;width:100%!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;color:#f2f2f2!important}" +
       "#relay-access-gate-overlay #fame-pin .fame-pin-title,#relay-access-gate-overlay #fame-pin .fame-pin-lede{display:none!important}" +
@@ -336,6 +354,19 @@
       "#relay-access-gate-overlay #fame-pin .fame-pin-input:focus{outline:none;border-color:" + ACCENT_BRIGHT + "}" +
       "#relay-access-gate-overlay #fame-pin .fame-pin-input::placeholder{color:#777}" +
       "#relay-access-gate-overlay #fame-pin .fame-pin-note{font-size:.8rem;color:#999;margin:8px 0 0}" +
+      /* Éléments du gabarit modèle (§2) dans la modale : ligne produit
+         visible ; « Rester connecté » de la section masqué (le gate a sa
+         propre case sous le slot) ; œil du gabarit positionné comme celui
+         du gate ; séparateur et bascule « Créer un compte » sobres. */
+      "#relay-access-gate-overlay #fame-pin .fame-pin-product{font-size:.78rem;color:#999;margin:0 0 4px;text-align:center}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-stay{display:none}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-field{position:relative}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-field .fame-pin-input{margin-bottom:0}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#999;cursor:pointer;padding:6px;line-height:0}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-eye:hover{color:#fff}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-eye[aria-pressed=\"true\"]{color:" + ACCENT_BRIGHT + "}" +
+      "#relay-access-gate-overlay #fame-pin .fame-login-sep{border-top:1px solid #262626;margin:14px 0 12px}" +
+      "#relay-access-gate-overlay #fame-pin .fame-pin-btn-ghost{display:block;width:100%;background:transparent;color:#bbb;min-height:30px;padding:4px 10px;font-size:.8rem;border-color:transparent;text-decoration:underline;text-underline-offset:2px}" +
       "#relay-access-gate-overlay #fame-pin .fame-pin-status{font-size:.85rem;color:#bbb;margin:10px 0 0}" +
       "#relay-access-gate-overlay #fame-pin .fame-pin-status.error{color:#ff8a7a}" +
       "#relay-access-gate-overlay #fame-pin .fame-pin-server-note{background:#1a0d0d;border:1px solid #5a2323;color:#f0b0a8}" +
@@ -361,7 +392,7 @@
       "#relay-access-gate-overlay .relay-gate-pin-row{display:flex;gap:12px}" +
       "#relay-access-gate-overlay .relay-gate-pin-col{flex:1;min-width:0}" +
       "#relay-access-gate-overlay .relay-gate-pin-col .fame-pin-group-label{white-space:normal}" +
-      "body.relay-locked .wrap{pointer-events:none}" +
+      "body.relay-locked .wrap{pointer-events:none;opacity:.55}" +
       "body.relay-locked #fame-login-modal-overlay,body.relay-locked #fame-pin-modal-overlay,body.relay-locked #fame-pin-modal-open{display:none!important}" +
       "body.relay-locked #relay-access-gate-overlay{pointer-events:auto}";
     document.head.appendChild(s);
@@ -377,6 +408,7 @@
       '<div class="relay-gate-modal" role="dialog" aria-modal="true" aria-labelledby="relay-gate-title">' +
       '<div class="relay-gate-brand">' + SHIELD_SVG + "<span>Fame Software</span></div>" +
       '<p class="relay-gate-app">RELAY</p>' +
+      '<p class="relay-gate-slogan" id="relay-gate-slogan"></p>' +
       '<h3 id="relay-gate-title"></h3>' +
       '<p class="relay-gate-status" id="relay-gate-status" role="status" aria-live="polite"></p>' +
       '<div id="relay-gate-pin-slot"></div>' +
@@ -390,6 +422,7 @@
       '<button type="button" class="relay-gate-link" id="relay-gate-forgot-pin"></button><span aria-hidden="true">·</span>' +
       '<button type="button" class="relay-gate-link" id="relay-gate-reconnect-link"></button>' +
       "</div>" +
+      '<button type="button" class="relay-gate-logout" id="relay-gate-logout"></button>' +
       '<p class="relay-gate-secure">Encrypted Session • Quantum TLS 1.4 • Do not share your access credentials</p>' +
       "</div>";
     document.body.appendChild(overlay);
@@ -408,6 +441,10 @@
       setStatus(t("pinForgotNote"), true);
     });
     overlay.querySelector("#relay-gate-reconnect-link").addEventListener("click", function () { verify(true); });
+    overlay.querySelector("#relay-gate-logout").addEventListener("click", function () {
+      var pin = pinApi();
+      if (pin && typeof pin.logout === "function") { try { pin.logout(); } catch (e) {} }
+    });
     return overlay;
   }
 
@@ -434,35 +471,51 @@
       o.querySelector("#relay-gate-retry").textContent = t("retry");
     }
     o.querySelector("#relay-gate-close").textContent = t("close");
+    var slogan = o.querySelector("#relay-gate-slogan");
+    if (slogan) slogan.textContent = t("slogan");
+    var logoutBtn = o.querySelector("#relay-gate-logout");
+    if (logoutBtn) logoutBtn.textContent = t("logout");
     var stay = $("relay-gate-stay");
     if (stay) stay.checked = staySignedIn();
+    /* La case « Rester connecté » de la section suit la même valeur (elle
+       est masquée dans la modale, visible dans la page une fois déverrouillé). */
+    var secStay = $("fame-pin-stay-signed-in");
+    if (secStay) secStay.checked = staySignedIn();
     var stayLabel = $("relay-gate-stay-label");
     if (stayLabel) stayLabel.textContent = t("staySignedIn");
     var fpw = $("relay-gate-forgot-pw"); if (fpw) fpw.textContent = t("forgotPassword");
     var fpin = $("relay-gate-forgot-pin"); if (fpin) fpin.textContent = t("forgotPin");
     var rl = $("relay-gate-reconnect-link"); if (rl) rl.textContent = t("reconnectLink");
-    var tog = $("relay-gate-signup-toggle");
-    if (tog) tog.textContent = t(overlay.classList.contains("relay-gate-signup-open") ? "signupHide" : "signupShow");
   }
 
   /* ---------- décoration compacte de la section FamePin (gate seul) ----------
-     Icônes + œil sur courriel / mot de passe, bascule « Créer un compte »
-     (inscription repliée par défaut), PIN 1 + PIN 2 côte à côte, avance
-     auto des cases v1/v2 (non câblées par fame-pin.js v1.1.1). Ne touche
-     ni aux identifiants des champs, ni aux gestionnaires de fame-pin.js. */
+     Icônes personne/cadenas sur courriel / mot de passe, PIN 1 + PIN 2 côte
+     à côte, avance auto des cases v1/v2 (non câblées par fame-pin.js
+     v1.1.1). L'œil mot de passe et la bascule « Créer un compte » viennent
+     du gabarit (relay-gate.js, modèle §2) : le gate les câble seulement
+     (wireTemplateLoginControls). Ne touche ni aux identifiants des champs,
+     ni aux gestionnaires de fame-pin.js. */
+  /* Enrobe un champ d'une icône (personne / cadenas). Si le champ est déjà
+     dans un .fame-pin-field du gabarit (mot de passe + œil modèle §2), c'est
+     le bloc entier qui est enrobé : l'œil du gabarit est conservé (aucun
+     deuxième œil créé) et le bloc prend la classe relay-gate-field-eye pour
+     la marge à droite. */
   function wrapFieldWithIcon(input, iconSvg, withEye) {
     if (!input || !input.parentNode) return;
-    if (input.parentNode.classList && input.parentNode.classList.contains("relay-gate-field")) return;
+    var field = input.parentNode;
+    var host = (field.classList && field.classList.contains("fame-pin-field")) ? field : input;
+    if (host.parentNode && host.parentNode.classList && host.parentNode.classList.contains("relay-gate-field")) return;
+    var hasTemplateEye = !!(host.querySelector && host.querySelector(".fame-pin-eye"));
     var wrap = document.createElement("div");
-    wrap.className = "relay-gate-field" + (withEye ? " relay-gate-field-eye" : "");
-    input.parentNode.insertBefore(wrap, input);
-    wrap.appendChild(input);
+    wrap.className = "relay-gate-field" + ((withEye || hasTemplateEye) ? " relay-gate-field-eye" : "");
+    host.parentNode.insertBefore(wrap, host);
+    wrap.appendChild(host);
     var ico = document.createElement("span");
     ico.className = "relay-gate-ico";
     ico.setAttribute("aria-hidden", "true");
     ico.innerHTML = iconSvg;
-    wrap.insertBefore(ico, input);
-    if (withEye) {
+    wrap.insertBefore(ico, wrap.firstChild);
+    if (withEye && !hasTemplateEye) {
       var eye = document.createElement("button");
       eye.type = "button";
       eye.className = "relay-gate-eye";
@@ -522,23 +575,47 @@
       })(inputs[i], i);
     }
   }
+  /* ---------- câblage des contrôles du gabarit modèle (§2) ----------
+     Comme dans xchange-access-gate.js : l'œil mot de passe et la bascule
+     « Créer un compte » sont câblés ICI (fame-pin.js ne les connaît pas).
+     Une seule fois par élément (data-relay-wired) : la section survit aux
+     montages/démontages, les gestionnaires aussi. */
+  function wireTemplateLoginControls() {
+    var eye = $("fame-pin-password-eye");
+    var pw = $("fame-pin-password");
+    if (eye && pw && !eye.getAttribute("data-relay-wired")) {
+      eye.setAttribute("data-relay-wired", "1");
+      eye.addEventListener("click", function () {
+        var show = pw.type === "password";
+        pw.type = show ? "text" : "password";
+        eye.innerHTML = show ? EYE_OFF_SVG : EYE_SVG;
+        eye.setAttribute("aria-pressed", show ? "true" : "false");
+        eye.setAttribute("aria-label", t(show ? "hidePassword" : "showPassword"));
+        try { pw.focus(); } catch (e) {}
+      });
+    }
+    var toggle = $("fame-pin-create-toggle");
+    var createPanel = $("fame-pin-create-account");
+    if (toggle && createPanel && !toggle.getAttribute("data-relay-wired")) {
+      toggle.setAttribute("data-relay-wired", "1");
+      toggle.addEventListener("click", function () {
+        var open = createPanel.hidden;
+        createPanel.hidden = !open;
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (overlay) overlay.classList.toggle("relay-gate-signup-open", open);
+        if (open) { var em = $("fame-pin-email-new"); if (em) em.focus(); }
+      });
+    }
+    /* « Rester connecté » de la section : écrit la même clé que la case du
+       gate ; le gestionnaire de la section (relay-gate.js) fait déjà cela,
+       on ne fait que synchroniser l'état affiché ici. */
+    if (overlay && createPanel) overlay.classList.toggle("relay-gate-signup-open", !createPanel.hidden);
+  }
   function decoratePinSection() {
     if (!pinSection) return;
     wrapFieldWithIcon($("fame-pin-email"), PERSON_SVG, false);
-    wrapFieldWithIcon($("fame-pin-password"), LOCK_SVG, true);
-    var createPanel = $("fame-pin-create-account");
-    if (createPanel && !$("relay-gate-signup-toggle")) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "relay-gate-signup-toggle";
-      btn.className = "relay-gate-signup-toggle";
-      btn.textContent = t("signupShow");
-      btn.addEventListener("click", function () {
-        var open = overlay.classList.toggle("relay-gate-signup-open");
-        btn.textContent = t(open ? "signupHide" : "signupShow");
-      });
-      createPanel.parentNode.insertBefore(btn, createPanel);
-    }
+    wrapFieldWithIcon($("fame-pin-password"), LOCK_SVG, false); // œil du gabarit, pas d'œil du gate
+    wireTemplateLoginControls();
     pairPinGroups($("fame-pin-verify"));
     pairPinGroups($("fame-pin-create")); // couvre aussi cur1/cur2 (bloc « PIN actuels »)
     wirePinGroupAdvance("v1");
@@ -546,6 +623,16 @@
   }
 
   function mountPinSection() {
+    /* Visiteur frais : la section n'existe pas encore (relay-gate.js ne
+       l'injecte qu'au clic ou sur session active). On l'injecte ici via
+       l'injecteur Relay, puis on l'initialise — sinon la modale du gate
+       s'ouvre vide, sans formulaire de connexion. */
+    if (!$("fame-pin") && window.RelayGate && typeof window.RelayGate.injectSection === "function") {
+      try { window.RelayGate.injectSection(); } catch (e) {}
+      if (typeof window.RelayGate.initPin === "function") {
+        try { window.RelayGate.initPin(); } catch (e) {}
+      }
+    }
     pinSection = $("fame-pin");
     if (!pinSection) return;
     if (!pinPlaceholder) {
@@ -746,7 +833,13 @@
         resumeOrReconnect();
       } else if (tries > 40) { clearInterval(timer); lock("server-down"); }
     }, 500);
-    document.addEventListener("fame-pin:login", function () { setTimeout(function () { verify(true); }, 300); });
+    document.addEventListener("fame-pin:login", function () {
+      /* Comme XchanGe : le mot de passe est remasqué après connexion. */
+      var eye = $("fame-pin-password-eye"), pw = $("fame-pin-password");
+      if (pw) pw.type = "password";
+      if (eye) { eye.innerHTML = EYE_SVG; eye.setAttribute("aria-pressed", "false"); eye.setAttribute("aria-label", t("showPassword")); }
+      setTimeout(function () { verify(true); }, 300);
+    });
     document.addEventListener("fame-pin:logout", function () {
       var td = trusted();
       if (td && td.handleLogoutEvent()) { setTimeout(function () { verify(true); }, 400); return; } // appareil de confiance : la déconnexion est annulée, on revérifie
