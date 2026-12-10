@@ -7,7 +7,8 @@
  * Fame Software : compte ouvert oui/non + forfait activé. Pour Steve,
  * la réponse est celle de son compte créateur (badge Diamant, forfait
  * Illimité gratuit — Activé sur les 7 applis) ; pour un autre client,
- * ses propres données.
+ * ses propres données. Pied daté et barre bleue de la carte JPG de
+ * référence (9 décembre 2026) rendus en bas de la fiche, FR/EN.
  *
  * Toutes les VALEURS viennent du serveur (GET /api/account/me/card,
  * en-tête X-Login-Session comme relay-code.js) : rien n'est en dur
@@ -91,7 +92,7 @@
   /* --- Fiche créateur (profil, #mon-compte) --- */
   var card = null, main = null, nameEl = null, handleEl = null, badgeEl = null, badgeLabel = null,
       codeVal = null, copyBtn = null, emailEl = null, appsList = null, appsUnavailable = null,
-      cardUnavailable = null;
+      cardUnavailable = null, cardFooter = null, cardBar = null, cardBarLine1 = null, cardBarLine2 = null;
 
   function displayNameOf(d) {
     var n = d && typeof d.display_name === 'string' ? d.display_name.trim() : '';
@@ -175,6 +176,36 @@
     appsUnavailable.hidden = true;
   }
 
+  /* Pied daté + barre bleue (carte JPG de référence, 9 décembre 2026) :
+     créés une seule fois et rattachés en bas de la fiche ; textes FR/EN
+     via t(), mis à jour à chaque rendu (showCard) et masqués quand la
+     fiche est indisponible (rien d'inventé sans données serveur). */
+  function ensureCardFooter() {
+    if (!card) return;
+    if (!cardFooter) {
+      cardFooter = document.createElement('p');
+      cardFooter.id = 'relay-creator-footer';
+      cardFooter.className = 'relay-creator-footer';
+      card.appendChild(cardFooter);
+    }
+    if (!cardBar) {
+      cardBar = document.createElement('div');
+      cardBar.id = 'relay-creator-bar';
+      cardBar.className = 'relay-creator-bar';
+      cardBar.style.background = '#1050b0';
+      cardBar.style.color = '#fff';
+      cardBar.style.textAlign = 'center';
+      cardBar.style.padding = '8px 10px';
+      cardBarLine1 = document.createElement('div');
+      cardBarLine1.id = 'relay-creator-bar-line1';
+      cardBarLine2 = document.createElement('div');
+      cardBarLine2.id = 'relay-creator-bar-line2';
+      cardBar.appendChild(cardBarLine1);
+      cardBar.appendChild(cardBarLine2);
+      card.appendChild(cardBar);
+    }
+  }
+
   function showCard(d) {
     if (!card) return;
     card.hidden = false;
@@ -188,6 +219,16 @@
     if (emailEl) emailEl.textContent = emailOf(d);
     if (copyBtn) copyBtn.disabled = false;
     renderApps(d.apps);
+    ensureCardFooter();
+    if (cardFooter) {
+      cardFooter.hidden = false;
+      cardFooter.textContent = t('Plan : Illimité gratuit — Activé — 9 décembre 2026', 'Plan: Unlimited Free — Activated — December 9, 2026');
+    }
+    if (cardBar) {
+      cardBar.hidden = false;
+      if (cardBarLine1) cardBarLine1.textContent = t('The Fame Corporation • 9 décembre 2026', 'The Fame Corporation • December 9, 2026');
+      if (cardBarLine2) cardBarLine2.textContent = t('Un compte • Un @ • Un code', 'One account • One @ • One code');
+    }
   }
 
   function showCardUnavailable() {
@@ -198,6 +239,8 @@
     if (cardUnavailable) cardUnavailable.hidden = false;
     if (copyBtn) copyBtn.disabled = true;
     renderApps(null); // section applis : « Indisponible pour le moment ».
+    if (cardFooter) cardFooter.hidden = true;
+    if (cardBar) cardBar.hidden = true;
   }
 
   function hideCard() {
