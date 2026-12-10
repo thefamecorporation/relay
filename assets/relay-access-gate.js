@@ -317,7 +317,7 @@
     var s = document.createElement("style");
     s.id = "relay-access-gate-style";
     s.textContent =
-      "#relay-access-gate-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9995;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;box-sizing:border-box;overflow-y:auto}" +
+      "#relay-access-gate-overlay{position:fixed;inset:0;background:rgba(0,0,0,1);z-index:9995;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;box-sizing:border-box;overflow-y:auto}" +
       "#relay-access-gate-overlay[hidden]{display:none!important}" +
       /* Décoration du gate hors boîte : masquée sur la page elle-même
          (la section y retourne au déverrouillage) ; visible dans la boîte. */
