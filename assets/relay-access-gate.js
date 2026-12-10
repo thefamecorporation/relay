@@ -482,7 +482,13 @@
       "#relay-access-gate-overlay .relay-gate-pin-col{flex:1;min-width:0}" +
       "#relay-access-gate-overlay .relay-gate-pin-col .fame-pin-group-label{white-space:normal}" +
       "body.relay-locked .wrap{pointer-events:none;opacity:.55}" +
-      "body.relay-locked #fame-login-modal-overlay,body.relay-locked #fame-pin-modal-overlay,body.relay-locked #fame-pin-modal-open{display:none!important}" +
+      /* Correctif PIN-delai (2026-12-09) : la modale PIN n'est plus masquee
+         quand le gate est verrouille - c'est elle que elevate() ouvre pour
+         l'etape PIN - et elle passe au-dessus de l'overlay (9996, comme BU)
+         pour etre visible. Seule la boite de connexion unifiee
+         (#fame-login-modal-overlay) reste masquee. */
+      "body.relay-locked #fame-login-modal-overlay{display:none!important}" +
+      "#fame-pin-modal-overlay{z-index:9996!important}" +
       "body.relay-locked #relay-access-gate-overlay{pointer-events:auto}";
     document.head.appendChild(s);
   }
@@ -805,6 +811,15 @@
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
       if (overlay && overlay.contains(el)) continue;
+      /* Correctif PIN-delai (2026-12-09) : la modale de verification des
+         2 PIN (#fame-pin-modal-overlay, enfant direct de body) et son
+         bouton flottant (#fame-pin-modal-open) ne sont JAMAIS desactives :
+         sinon l'etape PIN s'ouvre avec des cases mortes - Steve ne peut
+         pas taper ses 8 chiffres (fenetre effective 0 s, puis 2 s avec
+         la boucle de re-desactivation). La modale n'a aucun minuteur :
+         elle attend que la saisie soit terminee. */
+      if (el.closest && el.closest("#fame-pin-modal-overlay")) continue;
+      if (el.id === "fame-pin-modal-open") continue;
       if (disabled) { if (!el.disabled) { el.dataset.relayGateDisabled = "1"; el.disabled = true; } }
       else if (el.dataset.relayGateDisabled === "1") { delete el.dataset.relayGateDisabled; el.disabled = false; }
     }
@@ -1029,6 +1044,8 @@ function verify(openIfLocked) {
   function onClickCapture(ev) {
     if (!locked) return;
     if (overlay && overlay.contains(ev.target)) return;
+    if (ev.target.closest && ev.target.closest("#fame-pin-modal-overlay")) return; // clics dans la modale PIN : jamais interceptes (sinon « Verifier mes PIN » ne repond pas)
+    if (ev.target.id === "fame-pin-modal-open") return;
     ev.preventDefault();
     ev.stopPropagation();
     setStatus(t("closeBlocked"), true);
