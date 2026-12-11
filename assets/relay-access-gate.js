@@ -208,6 +208,12 @@
       forgotPin: "PIN oublié",
       reconnectLink: "Se reconnecter",
       logout: "Se déconnecter",
+      optionSignup: "Inscription", optionPassword: "Mot de passe",
+      optionPin: "PIN", optionMyPins: "Mes PIN",
+      optionFingerprint: "Empreinte", optionBeta: "Bêta",
+      optionVip: "VIP", optionOmega: "OMEGA AI",
+      fingerprintUnavailable: "L'empreinte n'est pas disponible sur ce site pour le moment : connectez-vous avec votre courriel et votre mot de passe.",
+      vipSoon: "VIP bientôt disponible — aucun compte VIP n'existe encore côté serveur. Les comptes VIP sont créés par Steve (administrateur) ; revenez quand l'accès VIP sera ouvert.",
       slogan: "Tous vos messages, au même endroit",
       sloganReconnect: "Relay is the 🔑",
       helpBtn: "Besoin d'aide ? OMEGA AI",
@@ -250,6 +256,12 @@
       forgotPin: "Forgot PIN",
       reconnectLink: "Reconnect",
       logout: "Log out",
+      optionSignup: "Sign up", optionPassword: "Password",
+      optionPin: "PIN", optionMyPins: "My PINs",
+      optionFingerprint: "Fingerprint", optionBeta: "Beta",
+      optionVip: "VIP", optionOmega: "OMEGA AI",
+      fingerprintUnavailable: "Fingerprint is not available on this site yet: please sign in with your email and password.",
+      vipSoon: "VIP coming soon — no VIP account exists on the server yet. VIP accounts are created by Steve (administrator); come back when VIP access opens.",
       slogan: "All your messages, in one place",
       sloganReconnect: "Relay is the 🔑",
       helpBtn: "Need help? OMEGA AI",
@@ -284,6 +296,22 @@
   var LOCK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g></svg>';
   var EYE_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></g></svg>';
   var EYE_OFF_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><line x1="4" y1="4" x2="20" y2="20"/></g></svg>';
+
+
+  var OPT_ICON = function (paths) { return '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + paths + "</g></svg>"; };
+  var ICON_SIGNUP = OPT_ICON('<circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c.6-3.4 3.2-5.2 6.5-5.2 1.5 0 2.9.4 4 1.1"/><path d="M18.5 14v6M15.5 17h6"/>');
+  var ICON_KEY = OPT_ICON('<circle cx="8" cy="15.5" r="4.5"/><path d="M11.2 12.3 20 3.5M16.5 7l3 3M13.8 9.7l2.4 2.4"/>');
+  var ICON_PIN = OPT_ICON('<path d="M12 21s-6.5-5.4-6.5-10.4A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.6C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/>');
+  var ICON_SHIELD = OPT_ICON('<path d="M12 3l7 2.6v5.2c0 4.8-2.9 8-7 9.7-4.1-1.7-7-4.9-7-9.7V5.6z"/><path d="M9 11.8l2.1 2.1 4-4.2"/>');
+  var ICON_FINGER = OPT_ICON('<path d="M6.5 6.8A8 8 0 0 1 19.7 12c0 2.4-.3 4.7-.9 6.8"/><path d="M4.6 10.2A8 8 0 0 1 12 4"/><path d="M8.2 9.4A5.4 5.4 0 0 1 17.4 12c0 3-.4 5.9-1.2 8.4"/><path d="M6.8 13.2c.1 2.5-.3 4.9-1.2 7"/><path d="M11 11.2A2.8 2.8 0 0 1 14.8 12c0 3.2-.3 6.2-1 8.8"/><path d="M9.4 14.6c0 2-.2 4-.8 5.9"/>');
+  var ICON_BETA = OPT_ICON('<path d="M10 3.5h4M11 3.5v5.2L5.8 18a2 2 0 0 0 1.8 3h8.8a2 2 0 0 0 1.8-3L13 8.7V3.5"/><path d="M8 15h8"/>');
+  var ICON_VIP = OPT_ICON('<path d="M4 17.5 3 7l5.5 4L12 5.5 15.5 11 21 7l-1 10.5z"/><path d="M5 20.5h14"/>');
+  var ICON_OMEGA = OPT_ICON('<rect x="5" y="9" width="14" height="10" rx="2.5"/><path d="M12 9V5.5M12 5.5h.01"/><circle cx="9.3" cy="14" r=".6" fill="currentColor"/><circle cx="14.7" cy="14" r=".6" fill="currentColor"/><path d="M9.5 17h5"/>');
+  function optionBtn(id, icon, labelId, extra) {
+    return '<button type="button" class="relay-login-option" id="' + id + '"' + (extra || "") +
+      '><span class="relay-login-option-ico">' + icon +
+      '</span><span id="' + labelId + '"></span></button>';
+  }
 
   /* Horodatage de dernière activité : on ne stocke que des horodatages /
      un marqueur, jamais un jeton, un mot de passe ou un PIN. */
@@ -502,28 +530,28 @@
     overlay.innerHTML =
       '<div class="relay-gate-modal" role="dialog" aria-modal="true" aria-labelledby="relay-gate-title">' +
       '<div class="relay-gate-frame-inner">' +
-      '<div class="relay-gate-shield">' + SHIELD_SVG + "<span>Fame Software</span></div>" +
-      '<div class="relay-gate-brand"><img class="relay-gate-logo" src="assets/logos/icon-512/relay-512.png" alt="Logo Relay" width="72" height="72"></div>' +
+      '<div class="relay-gate-shield">' + SHIELD_SVG + "<span>Relay</span></div>" +
       '<p class="relay-gate-app">RELAY</p>' +
-      '<p class="relay-gate-slogan" id="relay-gate-slogan"></p>' +
       '<h3 id="relay-gate-title"></h3>' +
       '<p class="relay-gate-status" id="relay-gate-status" role="status" aria-live="polite"></p>' +
       '<div id="relay-gate-pin-slot"></div>' +
       '<label class="relay-gate-stay"><input type="checkbox" id="relay-gate-stay" checked> <span id="relay-gate-stay-label"></span></label>' +
-      '<div class="relay-gate-actions">' +
-      '<button type="button" class="relay-gate-ghostbtn" id="relay-gate-retry"></button>' +
-      '<button type="button" class="relay-gate-ghostbtn" id="relay-gate-close"></button>' +
+      '<div class="relay-login-options">' +
+      optionBtn("relay-gate-opt-signup", ICON_SIGNUP, "relay-gate-opt-signup-label") +
+      optionBtn("relay-gate-opt-fingerprint", ICON_FINGER, "relay-gate-opt-fingerprint-label") +
+      optionBtn("relay-gate-forgot-pw", ICON_KEY, "relay-gate-forgot-pw-label") +
+      optionBtn("relay-gate-opt-beta", ICON_BETA, "relay-gate-opt-beta-label") +
+      optionBtn("relay-gate-forgot-pin", ICON_PIN, "relay-gate-forgot-pin-label") +
+      optionBtn("relay-gate-opt-vip", ICON_VIP, "relay-gate-opt-vip-label") +
+      optionBtn("relay-gate-opt-mypins", ICON_SHIELD, "relay-gate-opt-mypins-label") +
+      optionBtn("relay-gate-help-btn", ICON_OMEGA, "relay-gate-help-btn-label", ' aria-expanded="false" aria-controls="relay-gate-help-panel"') +
       "</div>" +
-      '<div class="relay-gate-links">' +
-      '<button type="button" class="relay-gate-link" id="relay-gate-forgot-pw"></button><span aria-hidden="true">·</span>' +
-      '<button type="button" class="relay-gate-link" id="relay-gate-forgot-pin"></button><span aria-hidden="true">·</span>' +
-      '<button type="button" class="relay-gate-link" id="relay-gate-reconnect-link"></button>' +
+      '<div class="relay-login-extra">' +
+      '<button type="button" id="relay-gate-retry"></button>' +
+      '<button type="button" id="relay-gate-reconnect-link"></button>' +
+      '<button type="button" id="relay-gate-logout"></button>' +
+      '<button type="button" id="relay-gate-close"></button>' +
       "</div>" +
-      '<button type="button" class="relay-gate-logout" id="relay-gate-logout"></button>' +
-      '<p class="relay-gate-secure">Encrypted Session • Quantum TLS 1.4 • Do not share your access credentials</p>' +
-      "</div>" +
-      "</div>" +
-      '<button type="button" class="relay-gate-help-btn" id="relay-gate-help-btn" aria-expanded="false" aria-controls="relay-gate-help-panel"></button>' +
       '<div class="relay-gate-help-panel" id="relay-gate-help-panel" hidden>' +
       '<h3 id="relay-gate-help-title"></h3>' +
       '<p id="relay-gate-help-intro"></p>' +
@@ -534,6 +562,9 @@
       '<h4 id="relay-gate-help-t5-title"></h4><div id="relay-gate-help-t5-body"></div>' +
       '<p><a id="relay-gate-help-omega" href="' + OMEGA_URL + '" target="_blank" rel="noopener"></a></p>' +
       '<button type="button" class="relay-gate-ghostbtn" id="relay-gate-help-close"></button>' +
+      "</div>" +
+      '<p class="relay-gate-secure">Encrypted Session • Quantum TLS 1.4 • Do not share your access credentials</p>' +
+      "</div>" +
       "</div>";
     document.body.appendChild(overlay);
     overlay.querySelector("#relay-gate-retry").addEventListener("click", function () { verify(true); });
@@ -555,7 +586,27 @@
       var pin = pinApi();
       if (pin && typeof pin.logout === "function") { try { pin.logout(); } catch (e) {} }
     });
-    /* Bouton OMEGA AI sous la boîte : ouvre/ferme le panneau d'aide intégré
+    overlay.querySelector("#relay-gate-opt-signup").addEventListener("click", function () {
+      var toggle = $("fame-pin-create-toggle");
+      if (toggle) toggle.click();
+    });
+    overlay.querySelector("#relay-gate-opt-mypins").addEventListener("click", function () {
+      var pin = pinApi();
+      if (pin && typeof pin.openPinBox === "function") pin.openPinBox();
+    });
+    overlay.querySelector("#relay-gate-opt-fingerprint").addEventListener("click", function () {
+      if (window.FameWebAuthn && typeof window.FameWebAuthn.login === "function" && $("fame-webauthn")) {
+        try {
+          var r = window.FameWebAuthn.login();
+          if (r && typeof r.catch === "function") r.catch(function () { setStatus(t("fingerprintUnavailable"), true); });
+        } catch (e) { setStatus(t("fingerprintUnavailable"), true); }
+      } else setStatus(t("fingerprintUnavailable"), true);
+    });
+    overlay.querySelector("#relay-gate-opt-beta").addEventListener("click", function () {
+      window.open("https://thefamecorporation.github.io/famesoftware#beta-relay", "_blank", "noopener");
+    });
+    overlay.querySelector("#relay-gate-opt-vip").addEventListener("click", function () { setStatus(t("vipSoon"), true); });
+    /* Option OMEGA AI dans le cadre : ouvre/ferme le panneau d'aide intégré
        (sous le bouton, dans l'overlay — jamais dans la boîte, jamais
        flottant). Le bouton est dans l'overlay : les clics dessus ne sont ni
        interceptés (onClickCapture) ni désactivés (setControlsDisabled). */
@@ -580,7 +631,7 @@
      rédigés depuis les vrais flux (fame-pin.js + gate) : aucune étape
      inventée, lien réel vers l'appli OMEGA AI. */
   function applyHelpLabels() {
-    var b = $("relay-gate-help-btn"); if (b) b.textContent = t("helpBtn");
+    var b = $("relay-gate-help-btn-label"); if (b) b.textContent = t("optionOmega");
     var h = $("relay-gate-help-title"); if (h) h.textContent = t("helpTitle");
     var intro = $("relay-gate-help-intro"); if (intro) intro.textContent = t("helpIntro");
     var c = $("relay-gate-help-close"); if (c) c.textContent = t("helpClose");
@@ -626,9 +677,17 @@
     if (secStay) secStay.checked = staySignedIn();
     var stayLabel = $("relay-gate-stay-label");
     if (stayLabel) stayLabel.textContent = t("staySignedIn");
-    var fpw = $("relay-gate-forgot-pw"); if (fpw) fpw.textContent = t("forgotPassword");
-    var fpin = $("relay-gate-forgot-pin"); if (fpin) fpin.textContent = t("forgotPin");
+    var fpw = $("relay-gate-forgot-pw-label"); if (fpw) fpw.textContent = t("optionPassword");
+    var fpin = $("relay-gate-forgot-pin-label"); if (fpin) fpin.textContent = t("optionPin");
     var rl = $("relay-gate-reconnect-link"); if (rl) rl.textContent = t("reconnectLink");
+    var optLabels = [["relay-gate-opt-signup-label", "optionSignup"],
+      ["relay-gate-opt-fingerprint-label", "optionFingerprint"],
+      ["relay-gate-opt-beta-label", "optionBeta"],
+      ["relay-gate-opt-vip-label", "optionVip"],
+      ["relay-gate-opt-mypins-label", "optionMyPins"]];
+    for (var oi = 0; oi < optLabels.length; oi++) {
+      var ol = $(optLabels[oi][0]); if (ol) ol.textContent = t(optLabels[oi][1]);
+    }
   }
 
   /* ---------- décoration compacte de la section FamePin (gate seul) ----------
@@ -856,7 +915,7 @@
       setStatus(creatorMsg(), true);
     } else {
       applyLabels("login");
-      setStatus(t(reason === "session-invalid" ? "sessionInvalid" : reason === "server-down" ? "serverDown" : "notLoggedIn"), true);
+      setStatus(reason === "session-invalid" ? t("sessionInvalid") : reason === "server-down" ? t("serverDown") : "", true);
     }
     overlay.hidden = false;
   }
