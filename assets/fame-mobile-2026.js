@@ -45,7 +45,7 @@ else if(app==='zeta')Promise.all([get('/api/health'),get('/api/omega/infra/statu
 (function(){
  if(!['relay','business-ultimum','zeta','wb1','xchange'].includes(app))return;
  var dev=localStorage.getItem('apps-seq-device');if(!dev){dev='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('apps-seq-device',dev);}
- var sec=document.createElement('section');sec.className='fm26-panel';sec.innerHTML='<h2>Options — rouge → orange → jaune → vert → bleu</h2><div id="apps-seq-body" class="fm26-muted">Chargement…</div>';
+ var sec=document.createElement('section');sec.className='fm26-panel';sec.innerHTML='<h2>Assistant 7 IA — OMEGA Alpha Beta Gamma Delta Epsilon Zeta</h2><div class="fm26-actions">'+['OMEGA','Alpha','Beta','Gamma','Delta','Epsilon','Zeta'].map(function(a){return '<a href="https://omegaai-fame.com/?assistant='+a.toLowerCase()+'" target="_blank" rel="noopener">'+a+'</a>'}).join('')+'</div><div class="fm26-note">Assistants hyperliés aux options, budget 0, aucun envoi automatique, interface OMEGA inchangée.</div><h2>Options — rouge → orange → jaune → vert → bleu</h2><div id="apps-seq-body" class="fm26-muted">Chargement…</div>';
  el.appendChild(sec);
  var colors={red:'#ff3c3c',orange:'#ff8c00',yellow:'#ffdc00',green:'#00e678',blue:'#46a0ff'};
  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
