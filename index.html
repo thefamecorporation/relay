@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="color-scheme" content="light dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://fame-server.thastevefame.workers.dev https://fame-server-backup.thastevefame.workers.dev; font-src 'self'; object-src 'none'; base-uri 'self'"><link rel="icon" href="data:,"><title>Relay — Tous vos messages, au même endroit</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://fame-server.thastevefame.workers.dev https://fame-server-backup.thastevefame.workers.dev; font-src 'self'; object-src 'none'; base-uri 'self'"><link rel="icon" href="data:,"><title>Relay — Tous vos messages, au même endroit</title>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_CA">
 <meta property="og:locale:alternate" content="en_US">
@@ -756,10 +756,8 @@ body{touch-action:pan-y!important}
 *,*::before,*::after{touch-action:pan-y}
 input,select,textarea{font-size:16px!important}
 </style>
-<script id="fame-stabilite-totale-anti-zoom-script">
-(function(){'use strict';var meta=document.querySelector('meta[name="viewport"]');var locked='width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover';function lock(){if(meta&&meta.getAttribute('content')!==locked)meta.setAttribute('content',locked);}lock();['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();lock();},{passive:false});});document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1){e.preventDefault();lock();}},{passive:false});document.addEventListener('dblclick',function(e){e.preventDefault();lock();},{passive:false});document.addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey){e.preventDefault();lock();}},{passive:false});document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].indexOf(e.key)>-1){e.preventDefault();lock();}});if(window.visualViewport){window.visualViewport.addEventListener('resize',lock);window.visualViewport.addEventListener('scroll',lock);}window.addEventListener('orientationchange',function(){setTimeout(lock,50);});})();
-</script>
-</head><body><a href="#main" class="skip-link">Aller au contenu</a><header id="relay-topbar">
+
+<link rel="stylesheet" href="assets/fame-mobile-2026.css"></head><body><a href="#main" class="skip-link">Aller au contenu</a><header id="relay-topbar">
 <div class="relay-bar">
 <a class="relay-brand" href="https://thefamecorporation.github.io/relay" aria-label="Relay — accueil">
 <svg class="relay-brand-shield" width="42" height="48" viewBox="0 0 42 48" aria-hidden="true"><path d="M21 2 38 8v14c0 11-7.5 19.5-17 24C11.5 41.5 4 33 4 22V8z" fill="none" stroke="#2b7fff" stroke-width="2.6"/><path d="M15 34V14h7.5a6 6 0 0 1 0 12H15" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="square"/></svg>
@@ -1015,4 +1013,4 @@ var tries=0,timer=setInterval(function(){
 
 <!-- degeler-defilement -->
 <style id="degeler-defilement">html,body{overflow-x:clip!important;overflow-y:auto!important;overscroll-behavior-x:none!important;overscroll-behavior-y:auto!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch}</style>
-</body></html>
+<script src="assets/fame-mobile-2026.js" data-app="relay" defer></script></body></html>
