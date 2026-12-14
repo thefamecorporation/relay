@@ -45,7 +45,7 @@ else if(app==='zeta')Promise.all([get('/api/health'),get('/api/omega/infra/statu
 (function(){
  if(!['relay','business-ultimum','zeta','wb1','xchange'].includes(app))return;
  var dev=localStorage.getItem('apps-seq-device');if(!dev){dev='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('apps-seq-device',dev);}
- var sec=document.createElement('section');sec.className='fm26-panel';sec.innerHTML='<h2>Assistant 7 IA — OMEGA Alpha Beta Gamma Delta Epsilon Zeta</h2><div class="fm26-actions">'+['OMEGA','Alpha','Beta','Gamma','Delta','Epsilon','Zeta'].map(function(a){return '<a href="https://omegaai-fame.com/?assistant='+a.toLowerCase()+'" target="_blank" rel="noopener">'+a+'</a>'}).join('')+'</div><div class="fm26-note">Assistants hyperliés aux options, budget 0, aucun envoi automatique, interface OMEGA inchangée.</div><h2>Options — rouge → orange → jaune → vert → bleu</h2><div id="apps-seq-body" class="fm26-muted">Chargement…</div>';
+ var sec=document.createElement('section');sec.className='fm26-panel';sec.innerHTML='<h2>Options — rouge → orange → jaune → vert → bleu</h2><div id="apps-seq-body" class="fm26-muted">Chargement…</div>';
  el.appendChild(sec);
  var colors={red:'#ff3c3c',orange:'#ff8c00',yellow:'#ffdc00',green:'#00e678',blue:'#46a0ff'};
  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -59,6 +59,17 @@ else if(app==='zeta')Promise.all([get('/api/health'),get('/api/omega/infra/statu
   b.querySelector('#apps-seq-dl').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d.downloads[app+'-options.json']],{type:'application/json'}));a.download=app+'-options.json';a.click()};
   b.querySelector('#apps-seq-up').addEventListener('change',function(e){var file=e.target.files[0];if(!file)return;if(file.size>65536){alert('Fichier trop gros');return}file.text().then(function(t){try{JSON.parse(t);b.querySelector('#apps-seq-msg').textContent='Upload JSON validé localement, aucune connexion créée'}catch(_){b.querySelector('#apps-seq-msg').textContent='Upload refusé: JSON invalide'}})});
  }).catch(function(){sec.querySelector('#apps-seq-body').textContent='Options indisponibles';});
+})();
+
+
+// kit3SevenAiRoles
+(function(){
+ var sec=document.createElement('section');sec.className='fm26-panel';
+ sec.innerHTML='<h2>Assistant 7 IA — rôles écosystème</h2><div class="fm26-actions">'
+ +[['OMEGA','orchestration, mémoire, gouvernance, symbiose, approbations'],['Alpha','recherche, publicité, marketing, sciences, technologies'],['Beta','images, vidéos, design, photographie, animation'],['Gamma','voix, audio, mastering, DJ, acoustique'],['Delta','marchés, mathématiques, administration, comptabilité, finance'],['Epsilon','tests, programmation, cybersécurité, données, qualité'],['Zeta','navigateurs, langues, écriture, plans, arts']]
+ .map(function(a){return '<a href="https://omegaai-fame.com/?assistant='+a[0].toLowerCase()+'" target="_blank" rel="noopener" title="'+a[1]+'">'+a[0]+' — '+a[1]+'</a>'}).join('')
+ +'</div><div class="fm26-note">Budget 0, aucun envoi automatique, interface OMEGA inchangée. Options de cette application hyperliées dans le panneau options.</div>';
+ el.appendChild(sec);
 })();
 
 el.querySelector('form').addEventListener('submit',function(e){e.preventDefault();var q=el.querySelector('input').value.trim();el.querySelector('#fm26-answer').textContent=q?'Demande préparée localement : « '+q+' ». Ouvre le menu ☰ pour changer d’application.':'Écris une demande.'});
